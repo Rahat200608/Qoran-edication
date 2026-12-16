@@ -80,9 +80,9 @@ def _register_error_handlers(app: Flask) -> None:
             return render_template("public/error.html", status=status, message=message), status
         return handler
 
-    app.register_error_handler(400, _http_error(400, "Некорректный запрос"))
-    app.register_error_handler(403, _http_error(403, "Доступ запрещён"))
-    app.register_error_handler(404, _http_error(404, "Страница не найдена"))
-    app.register_error_handler(405, _http_error(405, "Метод не поддерживается"))
-    app.register_error_handler(413, _http_error(413, "Слишком большой файл или запрос"))
-    app.register_error_handler(500, _http_error(500, "Внутренняя ошибка сервера"))
+    app.register_error_handler(400, _http_error(400, "Суроо-талап туура эмес"))
+    app.register_error_handler(403, _http_error(403, "Кирүүгө тыюу салынган"))
+    app.register_error_handler(404, _http_error(404, "Барак табылган жок"))
+    app.register_error_handler(405, _http_error(405, "Бул ыкма колдоого алынбайт"))
+    app.register_error_handler(413, _http_error(413, "Файл же суроо-талап өтө чоң"))
+    app.register_error_handler(500, _http_error(500, "Сервердин ички катасы"))

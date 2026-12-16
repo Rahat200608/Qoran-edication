@@ -20,7 +20,7 @@ function buildDialog() {
       el('ul', { className: 'confirm-dialog__items' }),
       el('p', { className: 'confirm-dialog__keep' }),
       el('div', { className: 'btn-row confirm-dialog__buttons' }, [
-        el('button', { className: 'btn btn--ghost', text: 'Отмена', attrs: { value: 'cancel', type: 'submit' } }),
+        el('button', { className: 'btn btn--ghost', text: 'Жокко чыгаруу', attrs: { value: 'cancel', type: 'submit' } }),
         el('button', { className: 'btn btn--danger confirm-dialog__ok', attrs: { value: 'ok', type: 'submit' } }),
       ]),
     ]),
@@ -47,7 +47,7 @@ function askConfirmation(form) {
     return Promise.resolve(window.confirm(form.dataset.confirm));
   }
   dialog ??= buildDialog();
-  dialog.querySelector('.confirm-dialog__title').textContent = form.dataset.confirmTitle ?? 'Подтвердите действие';
+  dialog.querySelector('.confirm-dialog__title').textContent = form.dataset.confirmTitle ?? 'Аракетти ырастаңыз';
   dialog.querySelector('.confirm-dialog__text').textContent = form.dataset.confirm;
   const list = dialog.querySelector('.confirm-dialog__items');
   const items = itemsFor(form);
@@ -56,7 +56,7 @@ function askConfirmation(form) {
   const keep = dialog.querySelector('.confirm-dialog__keep');
   keep.textContent = form.dataset.confirmKeep ?? '';
   keep.hidden = !form.dataset.confirmKeep;
-  dialog.querySelector('.confirm-dialog__ok').textContent = form.dataset.confirmButton ?? 'Подтвердить';
+  dialog.querySelector('.confirm-dialog__ok').textContent = form.dataset.confirmButton ?? 'Ырастоо';
 
   // Решение принимаем синхронно по нажатой кнопке, а не по событию close:
   // close ставится в очередь и может задержаться в фоновой вкладке.
@@ -128,18 +128,18 @@ for (const widget of document.querySelectorAll('[data-image-upload]')) {
     else preview.removeAttribute('src');
     empty.hidden = Boolean(src);
     removeButton.hidden = !src;
-    pickText.textContent = src ? 'Заменить изображение' : 'Загрузить изображение';
+    pickText.textContent = src ? 'Сүрөттү алмаштыруу' : 'Сүрөт жүктөө';
     fileName.textContent = name;
   };
 
   const validate = (file) => {
     if (!ALLOWED_TYPES.includes(file.type) && !ALLOWED_EXT.test(file.name)) {
-      return 'Можно загрузить только JPG, JPEG, PNG или WebP';
+      return 'JPG, JPEG, PNG же WebP гана жүктөсө болот';
     }
     if (file.size > maxBytes) {
-      return `Файл слишком большой: ${(file.size / 1048576).toFixed(1)} МБ. Максимум — ${Math.round(maxBytes / 1048576)} МБ`;
+      return `Файл өтө чоң: ${(file.size / 1048576).toFixed(1)} МБ. Эң көп — ${Math.round(maxBytes / 1048576)} МБ`;
     }
-    if (file.size === 0) return 'Файл пустой';
+    if (file.size === 0) return 'Файл бош';
     return null;
   };
 
@@ -153,7 +153,7 @@ for (const widget of document.querySelectorAll('[data-image-upload]')) {
     showError(null);
     removeFlag.value = '';
     objectUrl = URL.createObjectURL(file);
-    render(objectUrl, `${file.name} · ${(file.size / 1024).toFixed(0)} КБ — сохранится вместе с вопросом`);
+    render(objectUrl, `${file.name} · ${(file.size / 1024).toFixed(0)} КБ — суроо менен кошо сакталат`);
   };
 
   input.addEventListener('change', () => {
@@ -165,7 +165,7 @@ for (const widget of document.querySelectorAll('[data-image-upload]')) {
     input.value = '';
     showError(null);
     removeFlag.value = originalSrc ? '1' : '';
-    render(null, originalSrc ? 'Изображение будет удалено при сохранении' : '');
+    render(null, originalSrc ? 'Сактаганда сүрөт өчүрүлөт' : '');
   });
 
   // Перетаскивание файла на компьютере
@@ -209,9 +209,9 @@ document.addEventListener('click', async (event) => {
   if (!button) return;
   try {
     await copyText(button.dataset.copy);
-    toast('Ссылка скопирована', 'success');
+    toast('Шилтеме көчүрүлдү', 'success');
   } catch {
-    toast('Не удалось скопировать ссылку', 'error');
+    toast('Шилтемени көчүрүү мүмкүн болгон жок', 'error');
   }
 });
 
@@ -232,9 +232,9 @@ for (const form of document.querySelectorAll('[data-score-preview]')) {
     const max = num(base) + (bonusOn ? num(bonus) : 0);
     const half = num(base) + (bonusOn ? Math.round(num(bonus) / 2) : 0);
     preview.textContent = bonusOn
-      ? `Максимум за вопрос: ${max} (${num(base)} за верный ответ + до ${num(bonus)} за скорость). `
-        + `Ответ на середине времени: ${half}. За игру из ${questions} вопр.: до ${max * questions}.`
-      : `За верный ответ: ${max} баллов, независимо от скорости. За игру из ${questions} вопр.: до ${max * questions}.`;
+      ? `Бир суроого эң көп: ${max} (туура жооп үчүн ${num(base)} + ылдамдык үчүн ${num(bonus)}гө чейин). `
+        + `Убакыттын ортосундагы жооп: ${half}. ${questions} суроолуу оюнда: ${max * questions}гө чейин.`
+      : `Туура жооп үчүн: ${max} упай, ылдамдыкка карабай. ${questions} суроолуу оюнда: ${max * questions}гө чейин.`;
     const manual = form.querySelector('[data-advance-mode]:checked')?.value === 'manual';
     delay.hidden = manual;
   };

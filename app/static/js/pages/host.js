@@ -7,6 +7,7 @@ import {
 const root = document.getElementById('host-app');
 const roomId = Number(root.dataset.roomId);
 const gameType = root.dataset.gameType;
+const LETTERS = ['А', 'Б', 'В', 'Г'];
 const $ = (id) => document.getElementById(id);
 
 const state = { players: [], current: null, ranks: null };
@@ -31,7 +32,7 @@ function renderPlayers(players) {
     el('button', {
       className: 'player-chip__kick',
       text: '×',
-      attrs: { type: 'button', 'data-kick': p.id, 'aria-label': `Удалить игрока ${p.nickname}` },
+      attrs: { type: 'button', 'data-kick': p.id, 'aria-label': `${p.nickname} оюнчусун чыгаруу` },
     }),
   ])));
 }
@@ -39,22 +40,22 @@ function renderPlayers(players) {
 function showQuestion(payload) {
   state.current = payload;
   const q = payload.question;
-  $('h-progress').textContent = `Вопрос ${payload.index + 1} из ${payload.total}`;
+  $('h-progress').textContent = `${payload.index + 1}-суроо / ${payload.total}`;
   $('h-answered').textContent = '0';
   $('h-total').textContent = state.players.length;
   renderPrompt($('q-prompt'), q.prompt, gameType === 'rebus');
   const image = $('q-image');
-  // у «Правды или лжи» без своей картинки — тематическая иллюстрация
-  const src = q.image_url || (gameType === 'truth_or_lie' ? root.dataset.truthArt : null);
+  const src = q.image_url;
   image.hidden = !src;
   image.onerror = src ? () => { image.hidden = true; } : null;
   if (src) image.src = src;
-  image.classList.toggle('question__image--art', !q.image_url && Boolean(src));
-  $('q-ask').hidden = gameType !== 'truth_or_lie';
   $('q-hint').hidden = true;
-  $('q-hint').textContent = q.hint ? `Подсказка: ${q.hint}` : '';
-  $('q-letters').textContent = q.answer_length ? `Слово из ${q.answer_length} символов` : '';
-  $('tf-legend').hidden = gameType !== 'truth_or_lie';
+  $('q-hint').textContent = q.hint ? `Жардам: ${q.hint}` : '';
+  $('q-letters').textContent = q.answer_length ? `${q.answer_length} тамгадан турган сөз` : '';
+  $('quiz-legend').hidden = gameType !== 'quiz';
+  $('quiz-legend').replaceChildren(...(q.options ?? []).map((text, index) => el('li', {
+    className: `quiz-legend__item quiz-btn--${index + 1}`,
+  }, [el('span', { className: 'quiz-btn__letter', text: LETTERS[index] }), el('span', { text })])));
   $('btn-skip').disabled = false;
   showScreen(root, 'question');
   if (payload.paused) countdown.freeze(payload.remaining_ms);
@@ -76,21 +77,21 @@ function showReveal(reveal) {
   countdown.stop();
   const info = reveal.reveal;
   const stats = reveal.stats;
-  $('r-progress').textContent = `Вопрос ${reveal.index + 1} из ${reveal.total}`;
+  $('r-progress').textContent = `${reveal.index + 1}-суроо / ${reveal.total}`;
   renderPrompt($('r-prompt'), reveal.prompt, gameType === 'rebus');
 
   const answer = $('r-answer');
   answer.replaceChildren();
   // После перезапуска сервера ответа прошлого вопроса нет в памяти — блок ответа не показываем
-  const hasAnswer = info.correct_answer !== undefined || info.correct_bool !== undefined;
+  const hasAnswer = info.correct_answer !== undefined || info.correct_option !== undefined;
   if (hasAnswer && gameType === 'rebus') {
-    answer.append(el('p', { className: 'reveal__label', text: 'Ответ' }),
+    answer.append(el('p', { className: 'reveal__label', text: 'Туура жооп' }),
       el('p', { className: 'reveal__answer', text: (info.correct_answer ?? '').toUpperCase() }));
   } else if (hasAnswer) {
-    answer.append(el('p', {
-      className: `reveal__answer ${info.correct_bool ? 'text-truth' : 'text-lie'}`,
-      text: info.correct_bool ? 'ПРАВДА' : 'ЛОЖЬ',
-    }));
+    const index = (info.correct_option ?? 1) - 1;
+    const text = state.current?.question?.options?.[index] ?? '';
+    answer.append(el('p', { className: 'reveal__label', text: 'Туура жооп' }),
+      el('p', { className: `reveal__answer reveal__answer--option reveal__answer--${index + 1}`, text: `${LETTERS[index]}) ${text}` }));
   }
   if (info.explanation) answer.append(el('p', { className: 'reveal__explanation', text: info.explanation }));
 
@@ -98,18 +99,17 @@ function showReveal(reveal) {
   const bars = $('r-stats');
   bars.replaceChildren();
   if (gameType === 'rebus') {
-    bars.append(bar('Верно', stats.correct, total, 'correct'), bar('Неверно', stats.wrong, total, 'wrong'));
+    bars.append(bar('Туура', stats.correct, total, 'correct'), bar('Туура эмес', stats.wrong, total, 'wrong'));
   } else {
-    bars.append(
-      bar('Правда', stats.truth, total, info.correct_bool ? 'correct' : 'wrong'),
-      bar('Ложь', stats.lie, total, info.correct_bool ? 'wrong' : 'correct'),
-    );
+    bars.append(...(stats.options ?? []).map((value, index) => bar(
+      LETTERS[index], value, total, info.correct_option === index + 1 ? 'correct' : 'wrong',
+    )));
   }
-  bars.append(bar('Без ответа', stats.no_answer, total, 'none'));
+  bars.append(bar('Жооп жок', stats.no_answer, total, 'none'));
   if (stats.top_wrong?.length) {
     bars.append(el('p', {
       className: 'muted',
-      text: `Частые ошибки: ${stats.top_wrong.map(([text, n]) => `«${text}» (${n})`).join(', ')}`,
+      text: `Көп кетирилген каталар: ${stats.top_wrong.map(([text, n]) => `«${text}» (${n})`).join(', ')}`,
     }));
   }
 
@@ -119,11 +119,11 @@ function showReveal(reveal) {
   const note = $('advance-note');
   note.hidden = !advance.automatic;
   note.textContent = advance.next === 'finish'
-    ? `Итоговая таблица откроется через ${advance.delay} с`
-    : `Следующий вопрос откроется автоматически через ${advance.delay} с`;
+    ? `Жыйынтык таблица ${advance.delay} секунддан кийин ачылат`
+    : `Кийинки суроо ${advance.delay} секунддан кийин өзү ачылат`;
   $('btn-finish').classList.toggle('btn--primary', reveal.is_last);
   $('btn-finish').classList.toggle('btn--secondary', !reveal.is_last);
-  $('btn-finish-label').textContent = 'Показать итоги';
+  $('btn-finish-label').textContent = 'Жыйынтыкты көрсөтүү';
   $('recovery-note').hidden = true;
   showScreen(root, 'reveal');
 }
@@ -133,17 +133,17 @@ function showRecovered(snapshot) {
   countdown.stop();
   const done = snapshot.index + 1;
   const isLast = snapshot.index >= snapshot.total - 1;
-  $('r-progress').textContent = done > 0 ? `Пройдено вопросов: ${done} из ${snapshot.total}` : `Вопросов: ${snapshot.total}`;
-  $('r-prompt').textContent = 'Набранные баллы сохранены';
+  $('r-progress').textContent = done > 0 ? `Өтүлгөн суроолор: ${done} / ${snapshot.total}` : `Суроолор: ${snapshot.total}`;
+  $('r-prompt').textContent = 'Топтолгон упайлар сакталды';
   $('r-answer').replaceChildren();
   $('r-stats').replaceChildren();
   $('recovery-text').textContent = isLast
-    ? 'Это был последний вопрос. Нажмите «Завершить игру», чтобы показать итоги.'
-    : 'Ответы, принятые до перезапуска, засчитаны. Продолжите со следующего вопроса или завершите игру.';
+    ? 'Бул акыркы суроо болчу. Жыйынтыкты көрсөтүү үчүн «Оюнду бүтүрүү» баскычын басыңыз.'
+    : 'Кайра иштетүүгө чейинки жооптор эсептелди. Кийинки суроо менен улантыңыз же оюнду бүтүрүңүз.';
   $('recovery-note').hidden = false;
   $('advance-note').hidden = true;
   $('btn-next').hidden = isLast;
-  $('btn-finish-label').textContent = 'Завершить игру';
+  $('btn-finish-label').textContent = 'Оюнду бүтүрүү';
   $('btn-finish').classList.toggle('btn--primary', isLast);
   $('btn-finish').classList.toggle('btn--secondary', !isLast);
   showScreen(root, 'reveal');
@@ -171,7 +171,7 @@ try {
     onConnect: (s) => s.emit('host_join', { room_id: roomId }),
   });
 } catch (error) {
-  showMessage('Нет связи', error.message);
+  showMessage('Байланыш жок', error.message);
 }
 
 if (socket) {
@@ -210,11 +210,11 @@ if (socket) {
     state.ranks = renderLeaderboard($('leaderboard'), top, null, state.ranks);
   });
   socket.on('game_finished', ({ leaderboard }) => showFinal(leaderboard));
-  socket.on('game_aborted', ({ message }) => showMessage('Игра прервана', message));
+  socket.on('game_aborted', ({ message }) => showMessage('Оюн токтотулду', message));
   socket.on('error_message', ({ code, message }) => {
     toast(message, 'error');
     if (['UNAUTHORIZED', 'FORBIDDEN', 'ROOM_CLOSED', 'ROOM_NOT_FOUND'].includes(code)) {
-      showMessage('Нет доступа к игре', message);
+      showMessage('Оюнга кирүүгө мүмкүн эмес', message);
     }
     $('btn-start').disabled = state.players.length === 0;
     $('btn-skip').disabled = false;
@@ -236,7 +236,7 @@ if (socket) {
   action($('btn-next'), 'next_question');
   $('btn-finish').addEventListener('click', () => {
     const last = $('btn-next').hidden;
-    if (!last && !window.confirm('Остались вопросы. Завершить игру и показать итоги?')) return;
+    if (!last && !window.confirm('Суроолор калды. Оюнду бүтүрүп, жыйынтыкты көрсөтөбүзбү?')) return;
     $('recovery-note').hidden = true;
     $('btn-finish').disabled = true;
     socket.emit('finish_game', {});
@@ -246,7 +246,7 @@ if (socket) {
     const button = event.target.closest('[data-kick]');
     if (!button) return;
     const player = state.players.find((p) => p.id === Number(button.dataset.kick));
-    if (player && window.confirm(`Удалить игрока «${player.nickname}» из игры?`)) {
+    if (player && window.confirm(`«${player.nickname}» оюнчусун оюндан чыгарабызбы?`)) {
       socket.emit('kick_player', { player_id: player.id });
     }
   });

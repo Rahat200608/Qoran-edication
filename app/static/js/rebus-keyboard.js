@@ -1,10 +1,11 @@
-// Экранная клавиатура для «Ребусов» + ввод с обычной клавиатуры.
+// Экранная кыргызская клавиатура для «Ребуса» + ввод с обычной клавиатуры.
 // Ответ хранится в одном месте (this.value), отрисовывается крупными плитками.
 
 const LAYOUT = [
   ['Й', 'Ц', 'У', 'К', 'Е', 'Н', 'Г', 'Ш', 'Щ', 'З', 'Х', 'Ъ'],
   ['Ф', 'Ы', 'В', 'А', 'П', 'Р', 'О', 'Л', 'Д', 'Ж', 'Э'],
   ['Я', 'Ч', 'С', 'М', 'И', 'Т', 'Ь', 'Б', 'Ю'],
+  ['Ң', 'Ө', 'Ү'], // кыргызские буквы — отдельным заметным рядом
 ];
 const MAX_LENGTH = 24;
 const LETTER_RE = /^[\p{L}\p{N}]$/u;
@@ -40,7 +41,7 @@ export class RebusKeyboard {
         key.className = 'key';
         key.dataset.key = letter;
         key.textContent = letter;
-        key.setAttribute('aria-label', `Буква ${letter}`);
+        key.setAttribute('aria-label', `${letter} тамгасы`);
         row.append(key);
       }
       return row;
@@ -139,7 +140,7 @@ export class RebusKeyboard {
     }
     this.tiles.replaceChildren(...tiles);
     this.display.classList.toggle('is-empty', this.value.length === 0);
-    this.live.textContent = this.value ? `Ваш ответ: ${this.value}` : 'Ответ пуст';
+    this.live.textContent = this.value ? `Сенин жообуң: ${this.value}` : 'Жооп бош';
   }
 
   setDisabled(disabled) {

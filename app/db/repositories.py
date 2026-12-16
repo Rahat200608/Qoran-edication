@@ -1,4 +1,4 @@
-"""SQL-запросы ECO QUEST. Только параметризованные запросы, явные списки столбцов."""
+"""SQL-запросы Quran Quest. Только параметризованные запросы, явные списки столбцов."""
 from __future__ import annotations
 
 import sqlite3
@@ -15,11 +15,11 @@ Row = dict[str, Any]
 
 QUESTION_COLUMNS = (
     "id, set_id, position, prompt, image_url, image_public_id, hint, correct_answer, accepted_answers, "
-    "correct_bool, explanation, time_limit, points"
+    "option_1, option_2, option_3, option_4, correct_option, explanation, time_limit, points"
 )
 QUESTION_WRITABLE = (
     "prompt", "image_url", "image_public_id", "hint", "correct_answer", "accepted_answers",
-    "correct_bool", "explanation", "time_limit", "points",
+    "option_1", "option_2", "option_3", "option_4", "correct_option", "explanation", "time_limit", "points",
 )
 
 
@@ -66,33 +66,87 @@ def touch_admin_login(conn: sqlite3.Connection, admin_id: int) -> None:
         conn.execute("UPDATE admins SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?", (admin_id,))
 
 
+# ---------------------------------------------------------------- topics
+def list_topics(conn: sqlite3.Connection) -> list[Row]:
+    return _all(conn.execute(
+        "SELECT id, position, title, description FROM topics ORDER BY position, id"
+    ))
+
+
+def get_topic(conn: sqlite3.Connection, topic_id: int) -> Row | None:
+    return _one(conn.execute(
+        "SELECT id, position, title, description FROM topics WHERE id = ?", (topic_id,)
+    ))
+
+
+def create_topic(conn: sqlite3.Connection, title: str, description: str | None) -> int:
+    with conn:
+        position = conn.execute("SELECT COALESCE(MAX(position), 0) + 1 FROM topics").fetchone()[0]
+        return conn.execute(
+            "INSERT INTO topics (position, title, description) VALUES (?, ?, ?) RETURNING id",
+            (position, title, description),
+        ).fetchone()[0]
+
+
+def update_topic(conn: sqlite3.Connection, topic_id: int, title: str, description: str | None) -> None:
+    with conn:
+        conn.execute("UPDATE topics SET title = ?, description = ? WHERE id = ?", (title, description, topic_id))
+
+
+def delete_topic(conn: sqlite3.Connection, topic_id: int) -> None:
+    """Удаляет тему вместе с её наборами, вопросами и проведёнными играми (ON DELETE CASCADE)."""
+    with conn:
+        conn.execute("DELETE FROM topics WHERE id = ?", (topic_id,))
+
+
+def topic_image_urls(conn: sqlite3.Connection, topic_id: int) -> list[str]:
+    return [r[0] for r in conn.execute(
+        "SELECT DISTINCT q.image_url FROM questions q JOIN question_sets s ON s.id = q.set_id "
+        "WHERE s.topic_id = ? AND q.image_url IS NOT NULL",
+        (topic_id,),
+    ).fetchall()]
+
+
+def topic_has_active_rooms(conn: sqlite3.Connection, topic_id: int) -> bool:
+    return conn.execute(
+        "SELECT COUNT(*) FROM rooms r JOIN question_sets s ON s.id = r.set_id "
+        "WHERE s.topic_id = ? AND r.status IN ('lobby', 'running')",
+        (topic_id,),
+    ).fetchone()[0] > 0
+
+
 # ---------------------------------------------------------------- question sets
 def list_sets(conn: sqlite3.Connection, owner_id: int) -> list[Row]:
     return _all(conn.execute(
-        "SELECT s.id, s.title, s.description, s.game_type, s.updated_at, "
+        "SELECT s.id, s.topic_id, s.title, s.description, s.game_type, s.updated_at, "
         "       COUNT(q.id) AS question_count "
         "FROM question_sets s LEFT JOIN questions q ON q.set_id = s.id "
         "WHERE s.owner_id = ? "
-        "GROUP BY s.id, s.title, s.description, s.game_type, s.updated_at "
-        "ORDER BY s.updated_at DESC, s.id DESC",
+        "GROUP BY s.id, s.topic_id, s.title, s.description, s.game_type, s.updated_at "
+        "ORDER BY s.game_type, s.id",
         (owner_id,),
     ))
 
 
 def get_set(conn: sqlite3.Connection, set_id: int) -> Row | None:
     return _one(conn.execute(
-        "SELECT id, owner_id, title, description, game_type, created_at, updated_at "
-        "FROM question_sets WHERE id = ?",
+        "SELECT s.id, s.owner_id, s.topic_id, t.title AS topic_title, s.title, s.description, s.game_type, "
+        "       s.created_at, s.updated_at "
+        "FROM question_sets s JOIN topics t ON t.id = s.topic_id WHERE s.id = ?",
         (set_id,),
     ))
 
 
 def create_set(conn: sqlite3.Connection, owner_id: int, title: str, description: str | None,
-               game_type: str) -> int:
+               game_type: str, topic_id: int | None = None) -> int:
+    """Создаёт набор в теме topic_id (без темы — в первой по порядку, так удобно в тестах и CLI)."""
     with conn:
+        if topic_id is None:
+            topic_id = conn.execute("SELECT id FROM topics ORDER BY position, id LIMIT 1").fetchone()[0]
         return conn.execute(
-            "INSERT INTO question_sets (owner_id, title, description, game_type) VALUES (?, ?, ?, ?) RETURNING id",
-            (owner_id, title, description, game_type),
+            "INSERT INTO question_sets (owner_id, topic_id, title, description, game_type) "
+            "VALUES (?, ?, ?, ?, ?) RETURNING id",
+            (owner_id, topic_id, title, description, game_type),
         ).fetchone()[0]
 
 
@@ -195,8 +249,8 @@ ROOM_SELECT = (
     "SELECT r.id, r.set_id, r.host_id, r.pin, r.status, r.current_question_index, "
     "       r.created_at, r.started_at, r.finished_at, "
     "       r.base_points, r.speed_bonus_enabled, r.speed_bonus_max, r.advance_mode, r.advance_delay, "
-    "       s.title AS set_title, s.game_type "
-    "FROM rooms r JOIN question_sets s ON s.id = r.set_id "
+    "       s.title AS set_title, s.game_type, t.title AS topic_title "
+    "FROM rooms r JOIN question_sets s ON s.id = r.set_id JOIN topics t ON t.id = s.topic_id "
 )
 
 
@@ -226,8 +280,8 @@ def get_active_room_by_pin(conn: sqlite3.Connection, pin: str) -> Row | None:
 def active_rooms(conn: sqlite3.Connection, host_id: int) -> list[Row]:
     """Идущие игры ведущего (для быстрого возврата к экрану ведущего)."""
     return _all(conn.execute(
-        "SELECT r.id, r.pin, r.status, s.title AS set_title, s.game_type "
-        "FROM rooms r JOIN question_sets s ON s.id = r.set_id "
+        "SELECT r.id, r.pin, r.status, s.title AS set_title, s.game_type, t.title AS topic_title "
+        "FROM rooms r JOIN question_sets s ON s.id = r.set_id JOIN topics t ON t.id = s.topic_id "
         "WHERE r.host_id = ? AND r.status IN ('lobby', 'running') ORDER BY r.id DESC",
         (host_id,),
     ))
@@ -342,10 +396,10 @@ def finished_games(conn: sqlite3.Connection, host_id: int) -> list[Row]:
     """Завершённые соревнования ведущего с участниками, числом вопросов и топ-3 (два запроса, без N+1)."""
     games = _all(conn.execute(
         "SELECT r.id, r.pin, r.status, r.created_at, r.started_at, r.finished_at, r.current_question_index, "
-        "       s.title AS set_title, s.game_type, "
+        "       s.title AS set_title, s.game_type, t.title AS topic_title, "
         "       (SELECT COUNT(*) FROM questions q WHERE q.set_id = r.set_id) AS set_questions, "
         "       (SELECT COUNT(*) FROM players p WHERE p.room_id = r.id AND p.is_kicked = 0) AS player_count "
-        "FROM rooms r JOIN question_sets s ON s.id = r.set_id "
+        "FROM rooms r JOIN question_sets s ON s.id = r.set_id JOIN topics t ON t.id = s.topic_id "
         "WHERE r.host_id = ? AND r.status = 'finished' "
         "ORDER BY COALESCE(r.finished_at, r.created_at) DESC, r.id DESC",
         (host_id,),
@@ -368,7 +422,7 @@ def finished_games(conn: sqlite3.Connection, host_id: int) -> list[Row]:
 
 # ---------------------------------------------------------------- answers
 def record_answer(conn: sqlite3.Connection, player_id: int, question_id: int, *,
-                  answer_text: str | None, answer_bool: int | None, is_correct: bool,
+                  answer_text: str | None, answer_option: int | None, is_correct: bool,
                   response_time_ms: int, points: int) -> bool:
     """Сохраняет ответ и обновляет итог игрока в одной транзакции.
 
@@ -377,9 +431,9 @@ def record_answer(conn: sqlite3.Connection, player_id: int, question_id: int, *,
     try:
         with conn:
             conn.execute(
-                "INSERT INTO player_answers (player_id, question_id, answer_text, answer_bool, "
+                "INSERT INTO player_answers (player_id, question_id, answer_text, answer_option, "
                 " is_correct, response_time_ms, points_awarded) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (player_id, question_id, answer_text, answer_bool, int(is_correct),
+                (player_id, question_id, answer_text, answer_option, int(is_correct),
                  response_time_ms, points),
             )
             conn.execute(
@@ -394,7 +448,7 @@ def record_answer(conn: sqlite3.Connection, player_id: int, question_id: int, *,
 
 def answers_for_question(conn: sqlite3.Connection, room_id: int, question_id: int) -> list[Row]:
     return _all(conn.execute(
-        "SELECT a.player_id, a.answer_text, a.answer_bool, a.is_correct, a.response_time_ms, "
+        "SELECT a.player_id, a.answer_text, a.answer_option, a.is_correct, a.response_time_ms, "
         "       a.points_awarded "
         "FROM player_answers a JOIN players p ON p.id = a.player_id "
         "WHERE p.room_id = ? AND a.question_id = ?",
@@ -405,7 +459,8 @@ def answers_for_question(conn: sqlite3.Connection, room_id: int, question_id: in
 def question_stats(conn: sqlite3.Connection, room_id: int) -> list[Row]:
     """Статистика по каждому вопросу набора комнаты (один запрос, без N+1)."""
     return _all(conn.execute(
-        "SELECT q.id, q.position, q.prompt, q.correct_answer, q.correct_bool, "
+        "SELECT q.id, q.position, q.prompt, q.correct_answer, q.correct_option, "
+        "       q.option_1, q.option_2, q.option_3, q.option_4, "
         "       COUNT(a.id) AS answered, "
         "       COALESCE(SUM(a.is_correct), 0) AS correct, "
         "       CAST(COALESCE(AVG(a.response_time_ms), 0) AS INTEGER) AS avg_time_ms "
@@ -414,7 +469,8 @@ def question_stats(conn: sqlite3.Connection, room_id: int) -> list[Row]:
         "LEFT JOIN players p ON p.room_id = r.id AND p.is_kicked = 0 "
         "LEFT JOIN player_answers a ON a.question_id = q.id AND a.player_id = p.id "
         "WHERE r.id = ? "
-        "GROUP BY q.id, q.position, q.prompt, q.correct_answer, q.correct_bool "
+        "GROUP BY q.id, q.position, q.prompt, q.correct_answer, q.correct_option, "
+        "         q.option_1, q.option_2, q.option_3, q.option_4 "
         "ORDER BY q.position",
         (room_id,),
     ))
@@ -422,7 +478,7 @@ def question_stats(conn: sqlite3.Connection, room_id: int) -> list[Row]:
 
 def player_answers(conn: sqlite3.Connection, player_id: int) -> list[Row]:
     return _all(conn.execute(
-        "SELECT a.question_id, q.position, q.prompt, a.answer_text, a.answer_bool, a.is_correct, "
+        "SELECT a.question_id, q.position, q.prompt, a.answer_text, a.answer_option, a.is_correct, "
         "       a.response_time_ms, a.points_awarded "
         "FROM player_answers a JOIN questions q ON q.id = a.question_id "
         "WHERE a.player_id = ? ORDER BY q.position",

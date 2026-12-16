@@ -1,33 +1,37 @@
 /* ==========================================================
-   ECO QUEST — дизайн-система: природная палитра, типографика, фон
+   Quran Quest — дизайн-система: яркая палитра для детей, типографика, фон
    ========================================================== */
 :root {
-  /* Палитра бренда */
-  --forest: #173d2b;
-  --forest-900: #0f2a1d;
-  --forest-700: #1f4a35;
-  --moss: #398653;
-  --moss-600: #2e6f44;
-  --sprout: #b8dda0;
-  --sprout-50: #eaf4e1;
-  --parchment: #f4f1e6;
-  --parchment-2: #ebe6d3;
-  --amber: #e9b957;
-  --amber-600: #b98a26;
-  --amber-50: #fbf2da;
-  --berry: #b8432f;
-  --berry-600: #9a3423;
-  --berry-50: #f6e3dd;
-  --water: #3c86b8;
-  --water-50: #e3eff7;
-  --earth: #8a6a44;
-  --earth-50: #f3ece2;
-  --neutral: #f6f5f1;
+  /* Палитра Quran Quest: яркая, для детей. Старые имена переменных сохранены — их используют все стили */
+  --forest: #123f7a;      /* глубокий синий: заголовки */
+  --forest-900: #0b2a55;
+  --forest-700: #1a56a3;
+  --moss: #0fa37f;        /* изумруд: главные кнопки */
+  --moss-600: #0a8467;
+  --sprout: #8fe3cc;
+  --sprout-50: #e2faf3;
+  --parchment: #fff7e3;
+  --parchment-2: #ffe9b8;
+  --amber: #ffc233;       /* солнечный жёлтый */
+  --amber-600: #c98d00;
+  --amber-50: #fff4d1;
+  --berry: #f2545b;       /* коралл */
+  --berry-600: #d43a42;
+  --berry-50: #ffe5e6;
+  --water: #2f80ed;
+  --water-50: #e4efff;
+  --earth: #8b5cf6;       /* фиолетовый акцент */
+  --earth-50: #f0e9ff;
+  --neutral: #eef8ff;
+  --opt-1: #ef476f;       /* цвета вариантов А–Г */
+  --opt-2: #2f80ed;
+  --opt-3: #f59e0b;
+  --opt-4: #10b981;
 
-  --ink: #15281d;
-  --ink-soft: #4b5d51;
-  --ink-faint: #7b897e;
-  --line: #e3e0d6;
+  --ink: #14284b;
+  --ink-soft: #4a5b7a;
+  --ink-faint: #7d8aa3;
+  --line: #dbe6f3;
   --surface: #ffffff;
   --surface-2: #f7f6f2;
 
@@ -65,15 +69,15 @@
   --radius: 16px;
   --radius-lg: 22px;
   --radius-xl: 30px;
-  --shadow-sm: 0 1px 2px rgb(23 61 43 / .07);
-  --shadow: 0 1px 2px rgb(23 61 43 / .06), 0 10px 28px -10px rgb(23 61 43 / .18);
-  --shadow-lg: 0 2px 6px rgb(23 61 43 / .08), 0 28px 56px -18px rgb(23 61 43 / .35);
-  --ring: 0 0 0 4px rgb(57 134 83 / .22);
+  --shadow-sm: 0 1px 2px rgb(18 63 122 / .07);
+  --shadow: 0 1px 2px rgb(18 63 122 / .06), 0 10px 28px -10px rgb(18 63 122 / .18);
+  --shadow-lg: 0 2px 6px rgb(18 63 122 / .08), 0 28px 56px -18px rgb(18 63 122 / .35);
+  --ring: 0 0 0 4px rgb(15 163 127 / .28);
 
-  --font: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-display: "Montserrat Alternates", "Onest", system-ui, sans-serif;
-  /* буквы в игре должны читаться однозначно: без альтернативных начертаний кириллицы */
-  --font-game: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  /* Nunito — округлый и понятный детям, с кыргызскими буквами Ң Ө Ү */
+  --font: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: "Nunito", system-ui, sans-serif;
+  --font-game: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   --container: 1180px;
   --tap: 44px;
@@ -93,8 +97,14 @@ body {
   font-size: 1rem;
   line-height: 1.6;
   color: var(--ink);
-  /* внутренние страницы: светлый нейтральный фон без декоративных узоров */
+  /* яркий фон: небо + мягкие пятна цвета + восточный узор из восьмиконечных звёзд */
   background-color: var(--neutral);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%232f80ed' stroke-opacity='.10' stroke-width='2'%3E%3Crect x='22' y='22' width='28' height='28'/%3E%3Crect x='22' y='22' width='28' height='28' transform='rotate(45 36 36)'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 8% 0%, rgb(255 194 51 / .35), transparent 32rem),
+    radial-gradient(circle at 100% 20%, rgb(15 163 127 / .25), transparent 30rem),
+    radial-gradient(circle at 50% 100%, rgb(139 92 246 / .18), transparent 34rem);
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
 }
@@ -104,9 +114,9 @@ img, svg { max-width: 100%; display: block; }
 h1, h2, h3 {
   margin: 0 0 var(--space-4);
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 900;
   line-height: 1.15;
-  letter-spacing: -.015em;
+  letter-spacing: -.01em;
   color: var(--forest);
 }
 h1, .h1 { font-size: clamp(1.7rem, 2.2vw + 1rem, 2.5rem); }

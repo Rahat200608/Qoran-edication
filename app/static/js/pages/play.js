@@ -3,7 +3,7 @@ import { request } from '../api.js';
 import { RebusKeyboard } from '../rebus-keyboard.js';
 import { createSocket } from '../socket-client.js';
 import {
-  Countdown, el, formatScore, playerStore, pluralize, renderPodium, renderPrompt, showScreen, toast,
+  Countdown, el, formatScore, playerStore, renderPodium, renderPrompt, showScreen, toast,
 } from '../ui.js';
 
 const root = document.getElementById('play-app');
@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const stored = playerStore.get(pin);
 if (!stored?.token) {
   window.location.replace(joinUrl);
-  throw new Error('Нет регистрации в игре');
+  throw new Error('Оюнга катталган эмессиз');
 }
 
 const state = {
@@ -27,6 +27,7 @@ const state = {
 };
 
 let submit = () => {}; // назначается после подключения сокета
+const LETTERS = ['А', 'Б', 'В', 'Г'];
 
 const keyboard = new RebusKeyboard({
   keyboard: $('keyboard'),
@@ -35,7 +36,7 @@ const keyboard = new RebusKeyboard({
   live: $('answer-sr'),
   display: $('answer-display'),
   onSubmit: (value) => submit(value),
-  onEmpty: () => toast('Наберите ответ на клавиатуре', 'error'),
+  onEmpty: () => toast('Жоопту клавиатура менен жазыңыз', 'error'),
 });
 
 const countdown = new Countdown($('timer-fill'), $('timer-value'), {
@@ -71,13 +72,22 @@ function renderPlayers(players) {
 }
 
 function setProgress(index, total) {
-  $('progress').textContent = index >= 0 ? `Вопрос ${index + 1} из ${total}` : '';
+  $('progress').textContent = index >= 0 ? `${index + 1}-суроо / ${total}` : '';
   // визуальный индикатор прогресса соревнования
   $('progress-fill').style.transform = `scaleX(${index >= 0 && total ? (index + 1) / total : 0})`;
 }
 
+function renderOptions(options) {
+  // четыре цветные кнопки А–Г; текст — через textContent (без HTML)
+  $('quiz-options').replaceChildren(...options.map((text, index) => el('button', {
+    className: `quiz-btn quiz-btn--${index + 1}`,
+    attrs: { type: 'button', 'data-option': String(index + 1) },
+  }, [el('span', { className: 'quiz-btn__letter', text: LETTERS[index], attrs: { 'aria-hidden': 'true' } }),
+    el('span', { className: 'quiz-btn__text', text })])));
+}
+
 function setControlsDisabled(disabled) {
-  for (const control of root.querySelectorAll('.tf-btn')) control.disabled = disabled;
+  for (const control of root.querySelectorAll('.quiz-btn')) control.disabled = disabled;
   if (disabled) keyboard.lock({ submitted: state.submitting || state.answeredThisQuestion });
   else keyboard.unlock();
 }
@@ -92,30 +102,23 @@ function showQuestion(payload, { alreadyAnswered = false } = {}) {
   setProgress(payload.index, payload.total);
 
   renderPrompt($('q-prompt'), q.prompt, state.gameType === 'rebus');
-  // у «Правды или лжи» без своей картинки — тематическая иллюстрация
-  const fallbackArt = state.gameType === 'truth_or_lie' ? root.dataset.truthArt : null;
-  showImage($('q-image'), q.image_url || fallbackArt);
-  $('q-image').classList.toggle('question__image--art', !q.image_url && Boolean(fallbackArt));
-  $('q-ask').hidden = state.gameType !== 'truth_or_lie';
+  showImage($('q-image'), q.image_url);
   $('q-hint').hidden = !q.hint;
   $('q-hint').classList.remove('is-shown');
-  $('q-hint').textContent = q.hint ? `Подсказка: ${q.hint}` : '';
+  $('q-hint').textContent = q.hint ? `Жардам: ${q.hint}` : '';
 
   const isRebus = state.gameType === 'rebus';
   $('rebus-input').hidden = !isRebus;
-  $('tf-buttons').hidden = isRebus;
+  $('quiz-options').hidden = isRebus;
+  if (!isRebus) renderOptions(q.options ?? []);
   keyboard.active = isRebus;
   if (isRebus) {
     keyboard.reset(q.answer_length);
     $('rebus-letters').textContent = q.answer_length
-      ? `Слово из ${q.answer_length} ${pluralize(q.answer_length, 'символа', 'символов', 'символов')}`
+      ? `${q.answer_length} тамгадан турган сөз`
       : '';
   }
   setControlsDisabled(false);
-  for (const button of root.querySelectorAll('.tf-btn')) {
-    button.removeAttribute('aria-pressed');
-    button.classList.remove('is-chosen');
-  }
 
   if (alreadyAnswered) {
     showScreen(root, 'answered');
@@ -136,24 +139,23 @@ function describeReveal(reveal) {
   if (!reveal) return;
   const info = reveal.reveal;
   if (state.gameType === 'rebus') {
-    box.append(el('p', { className: 'reveal__label', text: 'Правильный ответ' }),
+    box.append(el('p', { className: 'reveal__label', text: 'Туура жооп' }),
       el('p', { className: 'reveal__answer', text: (info.correct_answer ?? '').toUpperCase() }));
   } else {
-    box.append(el('p', { className: 'reveal__label', text: 'Это утверждение —' }),
-      el('p', {
-        className: `reveal__answer ${info.correct_bool ? 'text-truth' : 'text-lie'}`,
-        text: info.correct_bool ? 'ПРАВДА' : 'ЛОЖЬ',
-      }));
+    const index = (info.correct_option ?? 1) - 1;
+    const text = state.question?.options?.[index] ?? '';
+    box.append(el('p', { className: 'reveal__label', text: 'Туура жооп' }),
+      el('p', { className: `reveal__answer reveal__answer--option reveal__answer--${index + 1}`, text: `${LETTERS[index]}) ${text}` }));
   }
   if (info.explanation) box.append(el('p', { className: 'reveal__explanation', text: info.explanation }));
 }
 
 function setWaitText(reveal) {
   const advance = reveal?.advance;
-  let text = 'Ждём следующий вопрос…';
-  if (advance?.next === 'finish') text = 'Подводим итоги…';
-  else if (advance?.mode === 'manual') text = 'Ожидаем ведущего';
-  else if (advance?.mode === 'auto') text = `Следующий вопрос через ${advance.delay} с`;
+  let text = 'Кийинки суроону күтөбүз…';
+  if (advance?.next === 'finish') text = 'Жыйынтык чыгарабыз…';
+  else if (advance?.mode === 'manual') text = 'Алып баруучуну күтөбүз';
+  else if (advance?.mode === 'auto') text = `Кийинки суроо ${advance.delay} секунддан кийин`;
   $('result-wait').textContent = text;
 }
 
@@ -163,19 +165,19 @@ function showResult(result) {
   $('result').dataset.kind = result.correct ? 'correct' : (result.answered ? 'wrong' : 'timeout');
   if (result.correct) {
     icon.textContent = '🎉';
-    title.textContent = 'Верно!';
-    $('result-points').textContent = `+${formatScore(result.points)} очков`;
+    title.textContent = 'Туура! Азаматсың!';
+    $('result-points').textContent = `+${formatScore(result.points)} упай`;
   } else if (result.answered) {
     icon.textContent = '😕';
-    title.textContent = 'Неверно';
-    $('result-points').textContent = '+0 очков';
+    title.textContent = 'Туура эмес';
+    $('result-points').textContent = '+0 упай';
   } else {
     icon.textContent = '⌛';
-    title.textContent = 'Время вышло';
-    $('result-points').textContent = '+0 очков';
+    title.textContent = 'Убакыт бүттү';
+    $('result-points').textContent = '+0 упай';
   }
   if (result.rank) {
-    $('result-rank').textContent = `Вы на ${result.rank}-м месте из ${result.total_players}`;
+    $('result-rank').textContent = `Сен ${result.total_players} катышуучунун ичинен ${result.rank}-орундасың`;
   }
   if (typeof result.total_score === 'number') {
     state.me.total_score = result.total_score;
@@ -200,8 +202,8 @@ function showFinal(board, standing) {
     state.me.total_score = me.total_score;
     renderMe();
     box.append(
-      el('p', { className: 'final-me__place', text: `${me.rank} место` }),
-      el('p', { text: `${formatScore(me.total_score)} очков, верных ответов: ${me.correct_count}` }),
+      el('p', { className: 'final-me__place', text: `${me.rank}-орун` }),
+      el('p', { text: `${formatScore(me.total_score)} упай, туура жооптор: ${me.correct_count}` }),
     );
   }
   countdown.stop();
@@ -250,13 +252,13 @@ function applySnapshot(snapshot) {
         // сервер перезапускался: баллы сохранены, ведущий решает, продолжать ли игру
         describeReveal(null);
         $('result-icon').textContent = '⏳';
-        $('result-title').textContent = 'Ожидаем ведущего';
-        $('result-wait').textContent = 'Связь восстановлена, ваши баллы сохранены. Ведущий скоро продолжит игру.';
+        $('result-title').textContent = 'Алып баруучуну күтөбүз';
+        $('result-wait').textContent = 'Байланыш калыбына келди, упайларың сакталды. Алып баруучу оюнду жакында улантат.';
       } else {
         describeReveal(snapshot.reveal);
         setWaitText(snapshot.reveal);
         $('result-icon').textContent = '📊';
-        $('result-title').textContent = 'Ответ раскрыт';
+        $('result-title').textContent = 'Жооп ачылды';
       }
       showScreen(root, 'result');
       break;
@@ -276,7 +278,7 @@ try {
     onConnect: (s) => s.emit('player_join', { pin, token: stored.token }),
   });
 } catch (error) {
-  showMessage('⚠️', 'Нет связи', error.message);
+  showMessage('⚠️', 'Байланыш жок', error.message);
 }
 
 if (socket) {
@@ -298,7 +300,7 @@ if (socket) {
     state.submitting = false;
     keyboard.active = false;
     if (state.submittedAnswer) {
-      $('answered-value').textContent = `Ваш ответ: ${state.submittedAnswer}`;
+      $('answered-value').textContent = `Сенин жообуң: ${state.submittedAnswer}`;
       $('answered-value').hidden = false;
     }
     showScreen(root, 'answered');
@@ -339,20 +341,20 @@ if (socket) {
   socket.on('final_result', (standing) => {
     const box = $('final-me');
     box.replaceChildren(
-      el('p', { className: 'final-me__place', text: `${standing.rank} место из ${standing.total_players}` }),
-      el('p', { text: `${formatScore(standing.total_score)} очков, верных ответов: ${standing.correct_count} из ${standing.total_questions}` }),
+      el('p', { className: 'final-me__place', text: `${standing.total_players} катышуучунун ичинен ${standing.rank}-орун` }),
+      el('p', { text: `${formatScore(standing.total_score)} упай, туура жооптор: ${standing.correct_count} / ${standing.total_questions}` }),
     );
   });
 
   socket.on('game_aborted', ({ message }) => {
     playerStore.clear(pin);
-    showMessage('🛑', 'Игра прервана', message);
+    showMessage('🛑', 'Оюн токтотулду', message);
   });
 
   socket.on('kicked', ({ message }) => {
     playerStore.clear(pin);
     socket.disconnect();
-    showMessage('🚪', 'Вы покинули игру', message);
+    showMessage('🚪', 'Сен оюндан чыктың', message);
   });
 
   socket.on('error_message', async ({ code, message }) => {
@@ -361,13 +363,13 @@ if (socket) {
       case 'KICKED':
         playerStore.clear(pin);
         socket.disconnect();
-        showMessage('🚪', 'Нет доступа к игре', message);
+        showMessage('🚪', 'Оюнга кирүүгө мүмкүн эмес', message);
         break;
       case 'ROOM_NOT_FOUND':
         socket.disconnect();
         if (!(await loadFinal())) {
           playerStore.clear(pin);
-          showMessage('🔍', 'Игра не найдена', message);
+          showMessage('🔍', 'Оюн табылган жок', message);
         }
         break;
       case 'ALREADY_ANSWERED':
@@ -391,17 +393,19 @@ if (socket) {
     // один ответ на вопрос: после отправки изменить его нельзя
     if (!state.question || state.answeredThisQuestion || state.submitting) return;
     state.submitting = true;
-    state.submittedAnswer = typeof answer === 'string' ? answer : (answer ? 'Правда' : 'Ложь');
+    state.submittedAnswer = typeof answer === 'string'
+      ? answer
+      : `${LETTERS[answer - 1]}) ${state.question.options?.[answer - 1] ?? ''}`;
     setControlsDisabled(true);
     socket.emit('submit_answer', { question_id: state.question.id, answer });
   };
 
-  $('tf-buttons').addEventListener('click', (event) => {
-    const button = event.target.closest('.tf-btn');
+  $('quiz-options').addEventListener('click', (event) => {
+    const button = event.target.closest('.quiz-btn');
     if (!button || button.disabled) return;
     button.setAttribute('aria-pressed', 'true');
     button.classList.add('is-chosen');
-    submit(button.dataset.answer === 'true');
+    submit(Number(button.dataset.option));
   });
 }
 

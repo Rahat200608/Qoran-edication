@@ -1,14 +1,15 @@
-"""Этапы 7–8: правила «Ребусов» и «Правды или лжи»."""
+"""Правила «Ребуса» и «Теста» (варианты А–Г)."""
 import pytest
 
-from app.game.rules import AnswerFormatError, RebusGame, TruthOrLieGame, normalize_answer
+from app.game.rules import AnswerFormatError, QuizGame, RebusGame, normalize_answer
 
 REBUS = {"id": 1, "position": 1, "prompt": "100Л", "image_url": None, "hint": "Мебель",
          "correct_answer": "Стол", "accepted_answers": "столик|письменный стол", "explanation": "100+Л",
-         "time_limit": 30, "points": 1000, "correct_bool": None}
-TRUTH = {"id": 2, "position": 1, "prompt": "Солнце — звезда", "image_url": None, "hint": None,
-         "correct_answer": None, "accepted_answers": None, "explanation": "Да", "time_limit": 15,
-         "points": 1000, "correct_bool": 1}
+         "time_limit": 30, "points": 1000, "correct_option": None}
+QUIZ = {"id": 2, "position": 1, "prompt": "Куранда канча сүрө бар?", "image_url": None, "hint": None,
+        "correct_answer": None, "accepted_answers": None, "explanation": "114", "time_limit": 15,
+        "points": 1000, "option_1": "100", "option_2": "114", "option_3": "120", "option_4": "99",
+        "correct_option": 2}
 
 
 @pytest.mark.parametrize("raw,expected", [
@@ -51,21 +52,25 @@ def test_rebus_reveal_and_stats():
     assert stats["top_wrong"][0] == ("стул", 2)
 
 
-@pytest.mark.parametrize("value,ok", [(True, True), (False, False)])
-def test_truth_check(value, ok):
-    game = TruthOrLieGame()
-    assert game.is_correct(TRUTH, game.parse_answer({"answer": value})) is ok
+@pytest.mark.parametrize("value,ok", [(2, True), (1, False), (4, False)])
+def test_quiz_check(value, ok):
+    game = QuizGame()
+    assert game.is_correct(QUIZ, game.parse_answer({"answer": value})) is ok
 
 
-@pytest.mark.parametrize("payload", [{}, {"answer": "true"}, {"answer": 1}, {"answer": None}])
-def test_truth_requires_boolean(payload):
+@pytest.mark.parametrize("payload", [{}, {"answer": "2"}, {"answer": True}, {"answer": None},
+                                     {"answer": 0}, {"answer": 5}])
+def test_quiz_requires_option_number(payload):
     with pytest.raises(AnswerFormatError):
-        TruthOrLieGame().parse_answer(payload)
+        QuizGame().parse_answer(payload)
 
 
-def test_truth_public_reveal_stats():
-    game = TruthOrLieGame()
-    assert "correct_bool" not in game.public_question(TRUTH)
-    assert game.reveal(TRUTH) == {"correct_bool": True, "explanation": "Да"}
-    stats = game.stats(TRUTH, [{"is_correct": 1, "answer_bool": 1}, {"is_correct": 0, "answer_bool": 0}], 3)
-    assert (stats["truth"], stats["lie"], stats["no_answer"]) == (1, 1, 1)
+def test_quiz_public_reveal_stats():
+    game = QuizGame()
+    public = game.public_question(QUIZ)
+    assert "correct_option" not in public and public["options"] == ["100", "114", "120", "99"]
+    assert game.reveal(QUIZ) == {"correct_option": 2, "explanation": "114"}
+    answers = [{"is_correct": 1, "answer_option": 2}, {"is_correct": 0, "answer_option": 1},
+               {"is_correct": 1, "answer_option": 2}]
+    stats = game.stats(QUIZ, answers, 4)
+    assert stats["options"] == [1, 2, 0, 0] and stats["no_answer"] == 1

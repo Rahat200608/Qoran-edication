@@ -207,10 +207,18 @@ def init_db(app: Flask) -> None:
             app.logger.info("Применены миграции: %s", ", ".join(applied))
         username = app.config.get("ADMIN_USERNAME")
         password = app.config.get("ADMIN_PASSWORD")
-        if username and password and repo.count_admins(conn) == 0:
-            admin_id = repo.create_admin(conn, username, hash_password(password))
+        if repo.count_admins(conn) == 0:
+            if username and password:
+                admin_id = repo.create_admin(conn, username, hash_password(password))
+            elif app.config.get("ADMIN_LOGIN_DISABLED"):
+                # Логин и пароль ещё не заданы: администратор без рабочего пароля (вход — без формы)
+                import secrets
+                username = "admin"
+                admin_id = repo.create_admin(conn, username, hash_password(secrets.token_urlsafe(32)))
+            else:
+                return
             create_demo_sets(conn, admin_id)
-            app.logger.info("Создан администратор «%s» и демонстрационные наборы", username)
+            app.logger.info("Создан администратор «%s» и проверочные наборы", username)
     finally:
         conn.close()
 
@@ -273,13 +281,13 @@ def _secret_url(env_name: str, prompt: str) -> str:
 
 @click.command("transfer-to-postgres")
 @with_appcontext
-@click.option("--source", default=None, help="Файл SQLite (по умолчанию instance/eduquest.db)")
+@click.option("--source", default=None, help="Файл SQLite (по умолчанию instance/quranquest.db)")
 def transfer_command(source: str | None) -> None:
     """Перенести все данные из SQLite в пустую PostgreSQL (исходный файл не меняется)."""
     from .backup import TransferError, transfer_sqlite_to_postgres
     from config import BASE_DIR
 
-    source = source or str(BASE_DIR / "instance" / "eduquest.db")
+    source = source or str(BASE_DIR / "instance" / "quranquest.db")
     target = _secret_url("TARGET_DATABASE_URL", "Адрес PostgreSQL (DATABASE_URL, ввод скрыт)")
     try:
         written = transfer_sqlite_to_postgres(source, target, current_app.config["MIGRATIONS_DIR"], click.echo)
@@ -343,7 +351,7 @@ def set_password_command(username: str) -> None:
 
 @click.command("backup")
 @with_appcontext
-@click.option("--output", default=None, help="Куда сохранить ZIP (по умолчанию backups/ecoquest-ДАТА.zip)")
+@click.option("--output", default=None, help="Куда сохранить ZIP (по умолчанию backups/quranquest-ДАТА.zip)")
 def backup_command(output: str | None) -> None:
     """Сохранить резервную копию: все таблицы и все изображения в одном ZIP."""
     import datetime as dt
@@ -351,7 +359,7 @@ def backup_command(output: str | None) -> None:
     from config import BASE_DIR
 
     stamp = dt.datetime.now().strftime("%Y-%m-%d_%H-%M")
-    path = Path(output or BASE_DIR / "backups" / f"ecoquest-{stamp}.zip")
+    path = Path(output or BASE_DIR / "backups" / f"quranquest-{stamp}.zip")
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = connect(current_app.config["DATABASE"])
     try:
@@ -440,45 +448,99 @@ def migrate_images_command() -> None:
 
 
 # ======================================================================
-# Демонстрационные наборы (создаются вместе с первым администратором)
+# Проверочные наборы (создаются вместе с первым администратором)
+# ВНИМАНИЕ: вопросы временные — только для проверки работы сайта. Перед показом детям
+# владелец заменит их вопросами, проверенными устазом.
 # ======================================================================
-DEMO_REBUSES = [
-    ("100Л", "стол", "", "Предмет мебели", "100 — «сто» + Л = СТОЛ"),
-    ("40А", "сорока", "", "Птица-болтушка", "40 — «сорок» + А = СОРОКА"),
-    ("7Я", "семья", "", "Мама, папа, я…", "7 — «семь» + Я = СЕМЬЯ"),
-    ("100ЛИЦА", "столица", "", "Главный город страны", "100 — «сто» + ЛИЦА = СТОЛИЦА"),
-    ("ВИ3НА", "витрина", "", "Её видно в окне магазина", "ВИ + 3 — «три» + НА = ВИТРИНА"),
-    ("О5", "опять", "", "Ещё раз, снова", "О + 5 — «пять» = ОПЯТЬ"),
-]
+DEMO_NOTE = "Убактылуу суроолор — сайтты текшерүү үчүн гана. Устаз текшерген суроолор менен алмаштырылат."
 
-DEMO_STATEMENTS = [
-    ("Солнце — это звезда.", 1, "Солнце — звезда, ближайшая к Земле."),
-    ("У паука шесть ног.", 0, "У паука восемь ног, шесть — у насекомых."),
-    ("Вода кипит при 100 °C при нормальном атмосферном давлении.", 1,
-     "При давлении 1 атм температура кипения воды — 100 °C."),
-    ("Пингвины живут на Северном полюсе.", 0,
-     "Пингвины обитают в Южном полушарии, в основном в Антарктиде и вокруг неё."),
-    ("Кит — это млекопитающее.", 1, "Киты дышат воздухом и выкармливают детёнышей молоком."),
-    ("Молния никогда не бьёт в одно и то же место дважды.", 0,
-     "Высокие сооружения, например Останкинская башня, получают десятки ударов молний в год."),
+# Тема → ребусы: (загадка, ответ, другие верные ответы, подсказка, пояснение)
+DEMO_REBUSES: dict[str, list[tuple[str, str, str, str, str]]] = {
+    "Куран": [
+        ("НАРУК", "куран", "", "Тамгаларды алмаштыр: ыйык китеп", "Н-А-Р-У-К → КУРАН"),
+        ("ТАЯ", "аят", "", "Тамгаларды алмаштыр: сүрөнүн бөлүгү", "Т-А-Я → АЯТ"),
+        ("РӨСҮ", "сүрө", "", "Тамгаларды алмаштыр: Куранда 114 ...", "Р-Ө-С-Ү → СҮРӨ"),
+        ("6Н", "алтын", "", "Сан + тамга", "6 — «алты» + Н = АЛТЫН"),
+    ],
+    "Фикх": [
+        ("ЗАМАН", "намаз", "", "Тамгаларды алмаштыр: күнүнө беш убак", "З-А-М-А-Н → НАМАЗ"),
+        ("ЗОРОО", "орозо", "", "Тамгаларды алмаштыр: Рамазан айында", "З-О-Р-О-О → ОРОЗО"),
+        ("ДААРТА", "даарат", "", "Тамгаларды алмаштыр: намаздан мурун", "Д-А-А-Р-Т-А → ДААРАТ"),
+        ("5ИК", "бешик", "", "Сан + тамгалар", "5 — «беш» + ИК = БЕШИК"),
+    ],
+    "Акыйда": [
+        ("НАМЫЙ", "ыйман", "", "Тамгаларды алмаштыр: ишеним", "Н-А-М-Ы-Й → ЫЙМАН"),
+        ("ТЕПРИШЕ", "периште", "", "Тамгаларды алмаштыр: нурдан жаратылган", "Т-Е-П-Р-И-Ш-Е → ПЕРИШТЕ"),
+        ("КИЕТП", "китеп", "", "Тамгаларды алмаштыр: окулат", "К-И-Е-Т-П → КИТЕП"),
+        ("1ГЕ", "бирге", "", "Сан + тамгалар", "1 — «бир» + ГЕ = БИРГЕ"),
+    ],
+}
+
+# Тема → тест: (вопрос, [А, Б, В, Г], номер верного 1–4, пояснение)
+DEMO_QUIZZES: dict[str, list[tuple[str, list[str], int, str]]] = {
+    "Куран": [
+        ("Куранда канча сүрө бар?", ["100", "114", "120", "99"], 2, "Куранда 114 сүрө бар."),
+        ("Курандын биринчи сүрөсү кайсы?", ["Бакара", "Ихлас", "Фатиха", "Ясин"], 3,
+         "Куран «Фатиха» сүрөсү менен ачылат."),
+        ("Курандын эң узун сүрөсү кайсы?", ["Бакара", "Кавсар", "Нас", "Фатиха"], 1,
+         "Эң узун сүрө — «Бакара»."),
+        ("Эң кыска сүрө кайсы?", ["Бакара", "Кавсар", "Аал-Имран", "Ниса"], 2,
+         "«Кавсар» сүрөсү үч аяттан турат."),
+        ("Куран кайсы айда түшө баштаган?", ["Шаввал", "Мухаррам", "Рамазан", "Ражаб"], 3,
+         "Куран Рамазан айында түшө баштаган."),
+    ],
+    "Фикх": [
+        ("Күнүнө канча убак парз намаз окулат?", ["3", "5", "7", "2"], 2, "Күнүнө беш убак намаз парз."),
+        ("Багымдат намазынын парзы канча рекет?", ["2", "3", "4", "1"], 1, "Багымдаттын парзы — эки рекет."),
+        ("Орозо кайсы айда кармалат?", ["Рамазан", "Шаввал", "Зул-Хижжа", "Ражаб"], 1,
+         "Парз орозо Рамазан айында кармалат."),
+        ("Исламдын түркүктөрү канча?", ["3", "4", "5", "6"], 3, "Исламдын беш түркүгү бар."),
+        ("Намаздан мурун эмне алынат?", ["Даарат", "Зекет", "Ажылык", "Курмандык"], 1,
+         "Намаз окуудан мурун даарат алынат."),
+    ],
+    "Акыйда": [
+        ("Ыймандын шарттары канча?", ["4", "5", "6", "7"], 3, "Ыймандын алты шарты бар."),
+        ("Акыркы пайгамбар ким?", ["Муса", "Иса", "Мухаммад ﷺ", "Нух"], 3,
+         "Акыркы пайгамбар — Мухаммад ﷺ."),
+        ("Мусулмандардын ыйык китеби кайсы?", ["Куран", "Таурат", "Забур", "Инжил"], 1,
+         "Мусулмандардын ыйык китеби — Куран."),
+        ("«Тавхид» деген эмне?", ["Аллахтын бирдиги", "Намаздын убактысы", "Орозонун аты", "Зекеттин өлчөмү"], 1,
+         "Тавхид — Аллахтын бирдигине ишенүү."),
+        ("Куранды Пайгамбарга кайсы периште алып келген?", ["Микаил", "Жебирейил", "Исрафил", "Азраил"], 2,
+         "Куранды Жебирейил периште алып келген."),
+    ],
+}
+
+
+# Временные темы: администратор может переименовать, удалить или добавить свои
+DEMO_TOPICS = [
+    ("Куран", "Ыйык Куран, сүрөлөр жана аяттар"),
+    ("Фикх", "Ибадат: даарат, намаз, орозо"),
+    ("Акыйда", "Ыйман негиздери"),
 ]
 
 
 def create_demo_sets(conn, owner_id: int) -> None:
-    """Создаёт по одному демонстрационному набору для каждого типа игры."""
-    rebus_id = repositories.create_set(conn, owner_id, "Числовые ребусы",
-                               "Демонстрационный набор: цифры внутри слов.", "rebus")
-    for prompt, answer, accepted, hint, explanation in DEMO_REBUSES:
-        repositories.create_question(conn, rebus_id, {
-            "prompt": prompt, "correct_answer": answer, "accepted_answers": accepted or None,
-            "hint": hint, "explanation": explanation, "time_limit": 30, "points": 1000,
-        })
-
-    truth_id = repositories.create_set(conn, owner_id, "Удивительная природа",
-                               "Демонстрационный набор утверждений.", "truth_or_lie")
-    for prompt, correct, explanation in DEMO_STATEMENTS:
-        repositories.create_question(conn, truth_id, {
-            "prompt": prompt, "correct_bool": correct, "explanation": explanation,
-            "time_limit": 15, "points": 1000,
-        })
-
+    """Создаёт временные темы (если их нет) и в каждой — проверочный ребус и тест."""
+    if not repositories.list_topics(conn):
+        for title, description in DEMO_TOPICS:
+            repositories.create_topic(conn, title, description)
+    for topic in repositories.list_topics(conn):
+        rebuses = DEMO_REBUSES.get(topic["title"])
+        quizzes = DEMO_QUIZZES.get(topic["title"])
+        if rebuses:
+            set_id = repositories.create_set(conn, owner_id, f"{topic['title']}: ребус", DEMO_NOTE,
+                                             "rebus", topic["id"])
+            for prompt, answer, accepted, hint, explanation in rebuses:
+                repositories.create_question(conn, set_id, {
+                    "prompt": prompt, "correct_answer": answer, "accepted_answers": accepted or None,
+                    "hint": hint, "explanation": explanation, "time_limit": 40, "points": 1000,
+                })
+        if quizzes:
+            set_id = repositories.create_set(conn, owner_id, f"{topic['title']}: тест", DEMO_NOTE,
+                                             "quiz", topic["id"])
+            for prompt, options, correct, explanation in quizzes:
+                data = {"prompt": prompt, "correct_option": correct, "explanation": explanation,
+                        "time_limit": 20, "points": 1000}
+                data.update({f"option_{i}": text for i, text in enumerate(options, start=1)})
+                repositories.create_question(conn, set_id, data)

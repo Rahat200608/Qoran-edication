@@ -2,7 +2,7 @@
 # значения с sync: false вводятся вручную в панели Render (Environment).
 services:
   - type: web
-    name: ecoquest
+    name: quranquest
     runtime: python
     plan: free
     region: frankfurt

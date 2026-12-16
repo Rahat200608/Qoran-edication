@@ -7,7 +7,7 @@ from typing import Any
 
 
 # ======================================================================
-# Типы игр: «Ребусы» и «Правда или ложь»
+# Типы игр: «Ребус» и «Тест»
 # ======================================================================
 _NON_WORD = re.compile(r"[^\w]+", re.UNICODE)
 
@@ -60,7 +60,7 @@ class RebusGame(GameType):
     """«Ребусы»: игрок вводит слово-ответ."""
 
     key = "rebus"
-    title = "Ребусы"
+    title = "Ребус"
     MAX_LENGTH = 100
 
     def public_question(self, q):
@@ -72,13 +72,13 @@ class RebusGame(GameType):
     def parse_answer(self, payload):
         text = payload.get("answer")
         if not isinstance(text, str):
-            raise AnswerFormatError("Введите ответ")
+            raise AnswerFormatError("Жоопту жазыңыз")
         text = text.strip()
         if not 1 <= len(text) <= self.MAX_LENGTH:
-            raise AnswerFormatError("Ответ: от 1 до 100 символов")
+            raise AnswerFormatError("Жооп: 1ден 100гө чейин белги")
         if not normalize_answer(text):
-            raise AnswerFormatError("Ответ должен содержать буквы или цифры")
-        return {"answer_text": text, "answer_bool": None}
+            raise AnswerFormatError("Жоопто тамга же сан болушу керек")
+        return {"answer_text": text, "answer_option": None}
 
     def accepted(self, q) -> set[str]:
         variants = [q.get("correct_answer") or ""]
@@ -105,32 +105,39 @@ class RebusGame(GameType):
         return data
 
 
-class TruthOrLieGame(GameType):
-    """«Правда или ложь»: игрок выбирает true/false."""
+OPTION_LETTERS = ("А", "Б", "В", "Г")
 
-    key = "truth_or_lie"
-    title = "Правда или ложь"
+
+class QuizGame(GameType):
+    """«Тест»: четыре варианта А–Г, верный — один. Игрок присылает номер варианта 1–4."""
+
+    key = "quiz"
+    title = "Тест"
+
+    def public_question(self, q):
+        data = super().public_question(q)
+        data["options"] = [q.get(f"option_{i}") or "" for i in range(1, 5)]
+        return data
 
     def parse_answer(self, payload):
         value = payload.get("answer")
-        if not isinstance(value, bool):
-            raise AnswerFormatError("Выберите «Правда» или «Ложь»")
-        return {"answer_text": None, "answer_bool": int(value)}
+        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 4:
+            raise AnswerFormatError("Жоопту тандаңыз: А, Б, В же Г")
+        return {"answer_text": None, "answer_option": value}
 
     def is_correct(self, q, answer):
-        return answer["answer_bool"] == q.get("correct_bool")
+        return answer["answer_option"] == q.get("correct_option")
 
     def reveal(self, q):
-        return {"correct_bool": bool(q.get("correct_bool")), "explanation": q.get("explanation")}
+        return {"correct_option": q.get("correct_option"), "explanation": q.get("explanation")}
 
     def stats(self, q, answers, total_players):
         data = super().stats(q, answers, total_players)
-        data["truth"] = sum(1 for a in answers if a.get("answer_bool") == 1)
-        data["lie"] = sum(1 for a in answers if a.get("answer_bool") == 0)
+        data["options"] = [sum(1 for a in answers if a.get("answer_option") == i) for i in range(1, 5)]
         return data
 
 
-GAME_TYPES: dict[str, GameType] = {g.key: g for g in (RebusGame(), TruthOrLieGame())}
+GAME_TYPES: dict[str, GameType] = {g.key: g for g in (RebusGame(), QuizGame())}
 
 
 def get_game_type(key: str) -> GameType:

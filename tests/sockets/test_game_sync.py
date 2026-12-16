@@ -27,8 +27,8 @@ def test_start_requires_host(game):
     assert game["anna"].last("error_message")["code"] == "NOT_JOINED"
 
 
-def test_cannot_start_without_players(app, client, conn, truth_set_id):
-    room = create_room(client, conn, truth_set_id)
+def test_cannot_start_without_players(app, client, conn, quiz_set_id):
+    room = create_room(client, conn, quiz_set_id)
     host = host_client(app, client, room)
     host.emit("start_game")
     assert host.last("error_message")["code"] == "NO_PLAYERS"
@@ -42,7 +42,7 @@ def test_question_started_is_synced_and_hides_answer(game):
         assert other["ends_at"] == payload["ends_at"]
     q = payload["question"]
     assert "correct_answer" not in q and "accepted_answers" not in q and "explanation" not in q
-    assert payload["index"] == 0 and payload["total"] == 6
+    assert payload["index"] == 0 and payload["total"] == 4
     status = game["conn"].execute("SELECT status, current_question_index FROM rooms WHERE id = ?",
                                   (game["room"]["id"],)).fetchone()
     assert (status["status"], status["current_question_index"]) == ("running", 0)
@@ -52,12 +52,12 @@ def test_question_started_is_synced_and_hides_answer(game):
 
 def test_all_answered_ends_question_once(game):
     q = start(game)["question"]
-    game["anna"].emit("submit_answer", {"question_id": q["id"], "answer": "стол"})
+    game["anna"].emit("submit_answer", {"question_id": q["id"], "answer": "куран"})
     assert game["anna"].wait_for("answer_accepted")["question_id"] == q["id"]
     assert game["host"].wait_for("answer_count") == {"answered": 1, "total": 2}
     game["boris"].emit("submit_answer", {"question_id": q["id"], "answer": "стул"})
     ended = game["host"].wait_for("question_ended")
-    assert ended["reveal"]["correct_answer"] == "стол"
+    assert ended["reveal"]["correct_answer"] == "куран"
     assert ended["stats"]["correct"] == 1 and ended["stats"]["wrong"] == 1
     time.sleep(0.9)  # таймер истекает, но повторного завершения быть не должно
     assert len(game["host"].all("question_ended")) == 1
@@ -79,12 +79,12 @@ def test_timer_ends_question(game):
 
 def test_duplicate_and_late_answers_rejected(game):
     q = start(game)["question"]
-    game["anna"].emit("submit_answer", {"question_id": q["id"], "answer": "стол"})
+    game["anna"].emit("submit_answer", {"question_id": q["id"], "answer": "куран"})
     game["anna"].wait_for("answer_accepted")
-    game["anna"].emit("submit_answer", {"question_id": q["id"], "answer": "стол"})
+    game["anna"].emit("submit_answer", {"question_id": q["id"], "answer": "куран"})
     assert game["anna"].last("error_message")["code"] == "ALREADY_ANSWERED"
     game["boris"].wait_for("question_ended", timeout=3)
-    game["boris"].emit("submit_answer", {"question_id": q["id"], "answer": "стол"})
+    game["boris"].emit("submit_answer", {"question_id": q["id"], "answer": "куран"})
     assert game["boris"].last("error_message")["code"] == "NOT_ACCEPTING"
     total = game["conn"].execute("SELECT COUNT(*) FROM player_answers").fetchone()[0]
     assert total == 1
@@ -117,7 +117,7 @@ def test_next_question_and_finish(game):
 
 def test_player_reconnect_restores_state(game):
     q = start(game)["question"]
-    game["anna"].emit("submit_answer", {"question_id": q["id"], "answer": "стол"})
+    game["anna"].emit("submit_answer", {"question_id": q["id"], "answer": "куран"})
     game["anna"].wait_for("answer_accepted")
     token = game["anna"].token
     game["anna"].disconnect()
@@ -132,11 +132,11 @@ def test_player_reconnect_restores_state(game):
 def test_host_disconnect_pauses_and_resumes(game, client):
     start(game)
     game["host"].disconnect()
-    assert "Ведущий" in game["anna"].wait_for("game_paused")["reason"]
+    assert "Алып баруучу" in game["anna"].wait_for("game_paused")["reason"]
     room = game_manager.get(game["room"]["pin"])
     assert room.paused
     q = game["anna"].last("question_started")["question"]
-    game["anna"].emit("submit_answer", {"question_id": q["id"], "answer": "стол"})
+    game["anna"].emit("submit_answer", {"question_id": q["id"], "answer": "куран"})
     assert game["anna"].last("error_message")["code"] == "NOT_ACCEPTING"
     time.sleep(0.9)  # во время паузы таймер не должен закрыть вопрос
     assert not game["anna"].all("question_ended")

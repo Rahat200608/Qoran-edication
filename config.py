@@ -1,4 +1,4 @@
-"""Конфигурация ECO QUEST. Секреты читаются из переменных окружения."""
+"""Конфигурация Quran Quest. Секреты читаются из переменных окружения."""
 from __future__ import annotations
 
 import os
@@ -13,11 +13,14 @@ class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-secret-change-me")
     # На сервере — PostgreSQL по адресу DATABASE_URL (например, Neon); локально — файл SQLite
     DATABASE = (os.environ.get("DATABASE_URL")
-                or os.environ.get("DATABASE", str(BASE_DIR / "instance" / "eduquest.db")))
+                or os.environ.get("DATABASE", str(BASE_DIR / "instance" / "quranquest.db")))
     MIGRATIONS_DIR = str(BASE_DIR / "migrations")
 
     ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "")
     ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+    # Временный режим «без логина и пароля»: кабинет открывается без входа (решение владельца,
+    # пока логин и пароль не заданы). Включается переменной ADMIN_LOGIN_DISABLED=1.
+    ADMIN_LOGIN_DISABLED = os.environ.get("ADMIN_LOGIN_DISABLED", "0") == "1"
 
     PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
 
@@ -30,7 +33,7 @@ class Config:
     # Внешнее хранилище изображений (Cloudinary): cloudinary://<api_key>:<api_secret>@<cloud_name>.
     # Без него изображения сохраняются в UPLOAD_FOLDER (на Render такие файлы пропадают при перезапуске).
     CLOUDINARY_URL = os.environ.get("CLOUDINARY_URL", "")
-    CLOUDINARY_FOLDER = os.environ.get("CLOUDINARY_FOLDER", "ecoquest/questions").strip("/")
+    CLOUDINARY_FOLDER = os.environ.get("CLOUDINARY_FOLDER", "quranquest/questions").strip("/")
     DB_POOL_SIZE = int(os.environ.get("DB_POOL_SIZE", "10"))
     TRUST_PROXY = os.environ.get("TRUST_PROXY", "0") == "1"
     REQUIRE_EXTERNAL_STORAGE = False
@@ -51,9 +54,8 @@ class Config:
 
 class DevelopmentConfig(Config):
     DEBUG = True
-    # В разработке администратор по умолчанию, если не задан в окружении
-    ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
-    ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin12345")
+    # Логин и пароль пока не заданы: локально кабинет открыт без входа (ADMIN_LOGIN_DISABLED=0 — закрыть)
+    ADMIN_LOGIN_DISABLED = os.environ.get("ADMIN_LOGIN_DISABLED", "1") == "1"
 
 
 class TestingConfig(Config):
@@ -62,13 +64,14 @@ class TestingConfig(Config):
     CSRF_ENABLED = False
     ADMIN_USERNAME = "admin"
     ADMIN_PASSWORD = "admin12345"
+    ADMIN_LOGIN_DISABLED = False
     GAME_TIME_SCALE = 0.02
     ANSWER_GRACE_SECONDS = 0.05
     BROADCAST_THROTTLE_SECONDS = 0.0  # тесты проверяют каждое событие; склейка — в отдельном тесте
 
 
 class ProductionConfig(Config):
-    """Сервер в интернете (Render): секреты и база только из переменных окружения."""
+    """Сервер в интернете (Railway/Render): секреты и база только из переменных окружения."""
     DEBUG = False
     SECRET_KEY = os.environ.get("SECRET_KEY", "")
     DATABASE = os.environ.get("DATABASE_URL", "")

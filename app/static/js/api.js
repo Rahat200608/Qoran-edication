@@ -23,7 +23,7 @@ export async function request(url, { method = 'GET', body, headers = {} } = {}) 
   try {
     response = await fetch(url, init);
   } catch {
-    throw new ApiError('Нет соединения с сервером. Проверьте интернет.', 'NETWORK');
+    throw new ApiError('Сервер менен байланыш жок. Интернетти текшериңиз.', 'NETWORK');
   }
   let payload = null;
   try {
@@ -33,7 +33,7 @@ export async function request(url, { method = 'GET', body, headers = {} } = {}) 
   }
   if (!response.ok || !payload?.ok) {
     const error = payload?.error ?? {};
-    throw new ApiError(error.message ?? `Ошибка сервера (${response.status})`, error.code ?? 'HTTP', response.status);
+    throw new ApiError(error.message ?? `Сервердин катасы (${response.status})`, error.code ?? 'HTTP', response.status);
   }
   return payload.data;
 }

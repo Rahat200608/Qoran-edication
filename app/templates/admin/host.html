@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% from "partials/_ui.html" import icon, game_badge %}
-{% block title %}Игра {{ room.pin }}{% endblock %}
+{% block title %}Оюн {{ room.pin }}{% endblock %}
 {% block body_class %}game-body game-body--host{% endblock %}
 {% block main_class %}game-main game-main--host{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/game.css') }}">{% endblock %}
 {% block header %}
 <header class="game-bar game-bar--host">
   <a class="game-bar__back" href="{{ url_for('admin.dashboard') }}"><img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="32" height="32"> <span>Панель</span></a>
-  <span class="game-bar__title">{{ room.set_title }} {{ game_badge(room.game_type) }}</span>
+  <span class="game-bar__title">{{ room.topic_title }} · {{ room.set_title }} {{ game_badge(room.game_type) }}</span>
   <span class="game-bar__pin">PIN <strong>{{ room.pin }}</strong></span>
 </header>
 {% endblock %}
@@ -21,67 +21,67 @@
   <section class="screen" data-screen="lobby">
     <div class="host-lobby">
       <div class="host-lobby__join card text-center">
-        <p class="host-lobby__step">{{ icon('qr') }} Отсканируйте QR-код</p>
-        <img class="host-lobby__qr" src="{{ url_for('admin.room_qr', room_id=room.id) }}" alt="QR-код для входа в игру {{ room.pin }}" width="280" height="280">
-        <p class="host-lobby__step">или откройте <strong class="host-lobby__url">{{ join_url.split('/join/')[0] }}/join</strong></p>
+        <p class="host-lobby__step">{{ icon('qr') }} QR-кодду сканерлеңиз</p>
+        <img class="host-lobby__qr" src="{{ url_for('admin.room_qr', room_id=room.id) }}" alt="{{ room.pin }} оюнуна кирүү үчүн QR-код" width="280" height="280">
+        <p class="host-lobby__step">же ачыңыз: <strong class="host-lobby__url">{{ join_url.split('/join/')[0] }}/join</strong></p>
         <p class="host-lobby__pin" aria-label="PIN {{ room.pin }}">{{ room.pin[:3] }} {{ room.pin[3:] }}</p>
-        <p class="muted host-lobby__link"><a href="{{ join_url }}" target="_blank" rel="noopener">{{ join_url }}</a><button class="copy-btn" type="button" data-copy="{{ join_url }}" aria-label="Скопировать ссылку" title="Скопировать ссылку">{{ icon('copy') }}</button></p>
+        <p class="muted host-lobby__link"><a href="{{ join_url }}" target="_blank" rel="noopener">{{ join_url }}</a><button class="copy-btn" type="button" data-copy="{{ join_url }}" aria-label="Шилтемени көчүрүү" title="Шилтемени көчүрүү">{{ icon('copy') }}</button></p>
       </div>
       <div class="host-lobby__players card">
         <div class="host-lobby__head">
-          <h2 class="h3">{{ icon('users') }} Участники: <span id="player-count">{{ players|length }}</span></h2>
-          <button class="btn btn--accent btn--large" id="btn-start" type="button" {% if not players %}disabled{% endif %}>{{ icon('play') }} Начать игру</button>
+          <h2 class="h3">{{ icon('users') }} Катышуучулар: <span id="player-count">{{ players|length }}</span></h2>
+          <button class="btn btn--accent btn--large" id="btn-start" type="button" {% if not players %}disabled{% endif %}>{{ icon('play') }} Оюнду баштоо</button>
         </div>
         <div class="host-lobby__waiting" id="lobby-empty" {% if players %}hidden{% endif %}>
           {% include "partials/_waiting.html" %}
-          <p><span class="wait-dots" aria-hidden="true"><i></i><i></i><i></i></span> Ждём участников. Вопросов в игре: {{ question_count }}.</p>
+          <p><span class="wait-dots" aria-hidden="true"><i></i><i></i><i></i></span> Катышуучуларды күтөбүз. Оюнда {{ question_count }} суроо.</p>
         </div>
-        <ul class="player-chips player-chips--host" id="host-players" aria-label="Участники"></ul>
+        <ul class="player-chips player-chips--host" id="host-players" aria-label="Катышуучулар"></ul>
 
         <form class="game-settings" method="post" action="{{ url_for('admin.room_settings', room_id=room.id) }}"
               data-score-preview data-questions="{{ question_count }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <h3 class="game-settings__title">{{ icon('edit') }} Настройки игры</h3>
+          <h3 class="game-settings__title">{{ icon('edit') }} Оюндун жөндөөлөрү</h3>
 
           <fieldset class="game-settings__group">
-            <legend>Начисление баллов</legend>
+            <legend>Упай берүү</legend>
             <div class="game-settings__row">
               <label class="field">
-                <span class="field__label">Баллы за правильный ответ</span>
+                <span class="field__label">Туура жооп үчүн упай</span>
                 <input class="input" type="number" name="base_points" min="0" max="5000" step="10" value="{{ room.base_points }}" required>
               </label>
               <label class="field">
-                <span class="field__label">Максимальный бонус за скорость</span>
+                <span class="field__label">Ылдамдык үчүн эң көп бонус</span>
                 <input class="input" type="number" name="speed_bonus_max" min="0" max="5000" step="10" value="{{ room.speed_bonus_max }}" data-bonus-max>
               </label>
             </div>
             <label class="checkbox">
               <input type="checkbox" name="speed_bonus_enabled" value="1" {% if room.speed_bonus_enabled %}checked{% endif %} data-bonus-toggle>
-              Бонус за скорость: чем быстрее верный ответ, тем больше бонус
+              Ылдамдык бонусу: туура жооп канчалык тез болсо, бонус ошончолук көп
             </label>
             <p class="game-settings__preview" data-preview aria-live="polite"></p>
-            <p class="field__hint">Неверный ответ и отсутствие ответа — всегда 0 баллов.</p>
+            <p class="field__hint">Туура эмес жооп же жооп жок болсо — дайыма 0 упай.</p>
           </fieldset>
 
           <fieldset class="game-settings__group">
-            <legend>Переход между вопросами</legend>
+            <legend>Суроодон суроого өтүү</legend>
             <div class="game-settings__modes">
               <label class="choice">
                 <input type="radio" name="advance_mode" value="auto" {% if room.advance_mode != 'manual' %}checked{% endif %} data-advance-mode>
-                <span class="choice__box">Автоматический<small>сервер сам откроет следующий вопрос</small></span>
+                <span class="choice__box">Автоматтык<small>кийинки суроо өзү ачылат</small></span>
               </label>
               <label class="choice">
                 <input type="radio" name="advance_mode" value="manual" {% if room.advance_mode == 'manual' %}checked{% endif %} data-advance-mode>
-                <span class="choice__box">Ручной<small>следующий вопрос — по кнопке ведущего</small></span>
+                <span class="choice__box">Кол менен<small>кийинки суроо — алып баруучунун баскычы менен</small></span>
               </label>
             </div>
             <label class="field game-settings__delay" data-advance-delay>
-              <span class="field__label">Пауза перед следующим вопросом, секунд</span>
+              <span class="field__label">Кийинки суроого чейинки тыныгуу, секунд</span>
               <input class="input" type="number" name="advance_delay" min="2" max="10" value="{{ room.advance_delay }}">
             </label>
           </fieldset>
 
-          <button class="btn btn--secondary btn--small" type="submit">{{ icon('check') }} Сохранить настройки</button>
+          <button class="btn btn--secondary btn--small" type="submit">{{ icon('check') }} Жөндөөлөрдү сактоо</button>
         </form>
       </div>
     </div>
@@ -92,7 +92,7 @@
     <div class="host-question">
       <div class="host-question__top">
         <span class="host-question__num" id="h-progress"></span>
-        <span class="host-question__answers"><strong id="h-answered">0</strong> / <span id="h-total">0</span> ответили</span>
+        <span class="host-question__answers"><strong id="h-answered">0</strong> / <span id="h-total">0</span> жооп берди</span>
       </div>
       <div class="timer timer--host" id="timer" role="timer">
         <span class="timer__icon">{{ icon('clock') }}</span>
@@ -100,18 +100,14 @@
         <span class="timer__value" id="timer-value">0</span>
       </div>
       <div class="question question--host">
-        <img class="question__image" id="q-image" alt="Изображение к вопросу" hidden>
+        <img class="question__image" id="q-image" alt="Суроонун сүрөтү" hidden>
         <p class="question__prompt" id="q-prompt"></p>
-        <p class="question__ask" id="q-ask" hidden>Правда или ложь?</p>
         <p class="question__hint" id="q-hint" hidden></p>
         <p class="muted" id="q-letters"></p>
       </div>
-      <div class="tf-legend" id="tf-legend" hidden>
-        <span class="tf-legend__item tf-legend__item--truth">{{ icon('check') }} Правда</span>
-        <span class="tf-legend__item tf-legend__item--lie">{{ icon('x') }} Ложь</span>
-      </div>
+      <ol class="quiz-legend" id="quiz-legend" hidden></ol>
       <div class="btn-row host-controls">
-        <button class="btn btn--secondary" id="btn-skip" type="button">Завершить приём ответов</button>
+        <button class="btn btn--secondary" id="btn-skip" type="button">Жооп кабыл алууну бүтүрүү</button>
       </div>
     </div>
   </section>
@@ -131,35 +127,35 @@
       </div>
     </div>
     <div class="recovery-note" id="recovery-note" role="status" hidden>
-      <p class="recovery-note__title">Сервер был перезапущен — игра восстановлена</p>
+      <p class="recovery-note__title">Сервер кайра иштетилди — оюн калыбына келди</p>
       <p class="recovery-note__text" id="recovery-text"></p>
     </div>
     <p class="advance-note" id="advance-note" aria-live="polite" hidden></p>
     <div class="btn-row host-controls">
-      <button class="btn btn--primary btn--large" id="btn-next" type="button">Следующий вопрос {{ icon('arrow-right') }}</button>
-      <button class="btn btn--secondary btn--large" id="btn-finish" type="button">{{ icon('trophy') }} <span id="btn-finish-label">Показать итоги</span></button>
+      <button class="btn btn--primary btn--large" id="btn-next" type="button">Кийинки суроо {{ icon('arrow-right') }}</button>
+      <button class="btn btn--secondary btn--large" id="btn-finish" type="button">{{ icon('trophy') }} <span id="btn-finish-label">Жыйынтыкты көрсөтүү</span></button>
     </div>
   </section>
 
   <!-- Финал -->
   <section class="screen" data-screen="final" hidden>
-    <h1 class="final-title">{{ icon('trophy') }} Победители</h1>
-    <ol class="podium podium--host" id="final-podium" aria-label="Подиум победителей"></ol>
+    <h1 class="final-title">{{ icon('trophy') }} Жеңүүчүлөр</h1>
+    <ol class="podium podium--host" id="final-podium" aria-label="Жеңүүчүлөр"></ol>
     <div class="btn-row host-controls">
-      <a class="btn btn--primary btn--large" href="{{ url_for('admin.room_results', room_id=room.id) }}">{{ icon('chart') }} Подробные результаты</a>
-      <a class="btn btn--secondary btn--large" href="{{ url_for('admin.history') }}">{{ icon('history') }} История</a>
+      <a class="btn btn--primary btn--large" href="{{ url_for('admin.room_results', room_id=room.id) }}">{{ icon('chart') }} Толук жыйынтык</a>
+      <a class="btn btn--secondary btn--large" href="{{ url_for('admin.history') }}">{{ icon('history') }} Тарых</a>
     </div>
   </section>
 
   <section class="screen screen--center" data-screen="message" hidden>
     <h2 id="message-title"></h2>
     <p class="muted" id="message-text"></p>
-    <a class="btn btn--primary" href="{{ url_for('admin.dashboard') }}">{{ icon('home') }} В панель</a>
+    <a class="btn btn--primary" href="{{ url_for('admin.dashboard') }}">{{ icon('home') }} Панелге</a>
   </section>
 
-  <form class="host-close" method="post" action="{{ url_for('admin.room_close', room_id=room.id) }}" data-confirm-title="Прервать игру?" data-confirm="Игра закончится для всех участников, результаты не попадут в историю." data-confirm-button="Прервать игру">
+  <form class="host-close" method="post" action="{{ url_for('admin.room_close', room_id=room.id) }}" data-confirm-title="Оюнду токтотобузбу?" data-confirm="Оюн бардык катышуучулар үчүн бүтөт, жыйынтыктар тарыхка кирбейт." data-confirm-button="Оюнду токтотуу">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button class="btn btn--ghost btn--small" type="submit">Прервать игру</button>
+    <button class="btn btn--ghost btn--small" type="submit">Оюнду токтотуу</button>
   </form>
 </div>
 {% endblock %}

@@ -18,16 +18,16 @@ def _finish_quick_game(app, client, conn, set_id):
     return room
 
 
-def test_pin_reused_after_finish_gets_fresh_room(app, client, conn, rebus_set_id, truth_set_id, monkeypatch):
+def test_pin_reused_after_finish_gets_fresh_room(app, client, conn, rebus_set_id, quiz_set_id, monkeypatch):
     """Регрессия: завершённая комната в памяти не должна перехватывать новую игру с тем же PIN."""
     old = _finish_quick_game(app, client, conn, rebus_set_id)
     monkeypatch.setattr(room_service, "generate_pin", lambda _conn, attempts=50: old["pin"])
-    new = create_room(client, conn, truth_set_id)
+    new = create_room(client, conn, quiz_set_id)
     assert new["pin"] == old["pin"] and new["id"] != old["id"]
 
     host = host_client(app, client, new)
     state = host.last("host_state")
-    assert state["phase"] == "lobby" and state["game_type"] == "truth_or_lie" and state["players"] == []
+    assert state["phase"] == "lobby" and state["game_type"] == "quiz" and state["players"] == []
     player = join_player(app, new["pin"], "Новичок")
     assert player.last("joined")["state"]["phase"] == "lobby"
 
@@ -42,7 +42,7 @@ def test_late_join_during_running_game(app, client, conn, rebus_set_id):
     state = late.last("joined")["state"]
     assert state["phase"] == "question" and state["already_answered"] is False
     q = state["current"]["question"]
-    late.emit("submit_answer", {"question_id": q["id"], "answer": "стол"})
+    late.emit("submit_answer", {"question_id": q["id"], "answer": "куран"})
     assert late.wait_for("answer_accepted")
 
 
@@ -53,9 +53,9 @@ def test_faster_correct_answer_scores_more(app, client, conn, rebus_set_id):
     slow = join_player(app, room["pin"], "Медленный")
     host.emit("start_game")
     q = fast.wait_for("question_started")["question"]
-    fast.emit("submit_answer", {"question_id": q["id"], "answer": "стол"})
+    fast.emit("submit_answer", {"question_id": q["id"], "answer": "куран"})
     time.sleep(0.3)  # половина масштабированного времени (30 с × 0.02 = 0.6 с)
-    slow.emit("submit_answer", {"question_id": q["id"], "answer": "стол"})
+    slow.emit("submit_answer", {"question_id": q["id"], "answer": "куран"})
     host.wait_for("question_ended")
     fast_pts = fast.last("your_result")["points"]
     slow_pts = slow.last("your_result")["points"]
@@ -68,7 +68,7 @@ def test_reconnect_keeps_score(app, client, conn, rebus_set_id):
     player = join_player(app, room["pin"], "Вернувшийся")
     host.emit("start_game")
     q = player.wait_for("question_started")["question"]
-    player.emit("submit_answer", {"question_id": q["id"], "answer": "стол"})
+    player.emit("submit_answer", {"question_id": q["id"], "answer": "куран"})
     score = player.wait_for("your_result")["total_score"]
     player.disconnect()
     again = Client(app)

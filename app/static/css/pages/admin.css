@@ -13,9 +13,11 @@
   padding: var(--space-8) var(--space-6) var(--space-6);
   border-radius: var(--radius-xl);
   overflow: hidden;
-  color: var(--parchment);
-  background-color: var(--forest);
-  background-image: linear-gradient(95deg, rgb(15 42 29 / .9) 0%, rgb(15 42 29 / .62) 48%, rgb(15 42 29 / .15) 100%), var(--banner-photo);
+  color: #fff;
+  background-color: var(--opt-2);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.14' stroke-width='2'%3E%3Crect x='22' y='22' width='28' height='28'/%3E%3Crect x='22' y='22' width='28' height='28' transform='rotate(45 36 36)'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(120deg, var(--moss) 0%, var(--opt-2) 55%, var(--earth) 100%);
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -23,9 +25,9 @@
 }
 .banner--mountains { background-position: center 60%; min-height: 260px; }
 .banner__text { position: relative; max-width: 36rem; }
-.banner__kicker { display: inline-flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); color: var(--sprout); font-weight: 600; }
-.banner h1 { margin-bottom: var(--space-2); color: var(--parchment); }
-.banner p:last-child { margin: 0; color: rgb(244 241 230 / .82); }
+.banner__kicker { display: inline-flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); color: var(--amber); font-weight: 600; }
+.banner h1 { margin-bottom: var(--space-2); color: #fff; }
+.banner p:last-child { margin: 0; color: rgb(255 255 255 / .9); }
 
 /* ---------- Идущая игра ---------- */
 .live-game {
@@ -70,7 +72,7 @@
 .expedition__empty { display: flex; align-items: center; gap: var(--space-2); margin: 0; padding: var(--space-4); border-radius: var(--radius); background: var(--surface-2); color: var(--ink-soft); }
 .expedition__new { justify-self: start; }
 .expedition--rebus .expedition__body { border-top: 5px solid var(--amber); }
-.expedition--truth_or_lie .expedition__body { border-top: 5px solid var(--moss); }
+.expedition--quiz .expedition__body { border-top: 5px solid var(--moss); }
 
 .set-list { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .set-row { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--surface); }
@@ -95,7 +97,7 @@
   box-shadow: var(--shadow-sm);
 }
 .set-hero--rebus { border-left: 6px solid var(--amber); }
-.set-hero--truth_or_lie { border-left: 6px solid var(--moss); }
+.set-hero--quiz { border-left: 6px solid var(--moss); }
 .set-hero h1 { margin: var(--space-3) 0 var(--space-2); }
 .set-hero__count { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; font-weight: 600; color: var(--ink-soft); }
 .set-hero__actions { display: grid; gap: var(--space-3); align-content: center; justify-items: start; }
@@ -135,7 +137,7 @@
 .type-picker__card:hover { border-color: #c7d9b6; }
 .type-picker__icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; }
 .type-picker__card--rebus .type-picker__icon { background: var(--amber-50); color: var(--amber-600); }
-.type-picker__card--truth_or_lie .type-picker__icon { background: var(--sprout-50); color: var(--moss); }
+.type-picker__card--quiz .type-picker__icon { background: var(--sprout-50); color: var(--moss); }
 .type-picker__option input:checked + .type-picker__card { border-color: var(--moss); background: var(--sprout-50); box-shadow: var(--ring); }
 .type-picker__option input:focus-visible + .type-picker__card { outline: 3px solid var(--amber); outline-offset: 2px; }
 
@@ -257,7 +259,7 @@
 
 /* Композиция панели: «Эко-ребусы» — широкая карточка с панорамной обложкой, «Правда или ложь» — компактная */
 .expedition--rebus .expedition__cover { aspect-ratio: 16 / 7; }
-.expedition--truth_or_lie .expedition__cover { aspect-ratio: 16 / 9; }
+.expedition--quiz .expedition__cover { aspect-ratio: 16 / 9; }
 .banner--forest { background-position: center 35%; }
 @media (min-width: 1000px) {
   .expeditions { grid-template-columns: 1.3fr 1fr; }
@@ -268,3 +270,63 @@
 .backup-panel__text { flex: 1 1 26rem; max-width: 62ch; }
 .backup-panel__text h2 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-2); color: var(--forest); }
 .backup-panel__text p { margin: 0; color: var(--ink-soft); }
+
+
+/* ---------------------------------------------------------- Темы → блоки «Ребус» и «Тест» */
+.notice { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-6); padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius); background: var(--amber-50); border: 2px dashed var(--amber); color: var(--ink); font-weight: 700; }
+.topics { display: grid; gap: var(--space-8); }
+.topic { --topic: var(--moss); padding: var(--space-5); border-radius: var(--radius-xl); background: var(--surface);
+  box-shadow: var(--shadow); border-top: 8px solid var(--topic); }
+.topic--0 { --topic: var(--moss); }
+.topic--1 { --topic: var(--opt-2); }
+.topic--2 { --topic: var(--earth); }
+.topic--3 { --topic: var(--opt-1); }
+.topic--4 { --topic: var(--opt-3); }
+.topic--5 { --topic: #06b6d4; }
+.topic__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-bottom: var(--space-5); }
+.topic__badge { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 18px;
+  background: var(--topic); color: #fff; font-size: 1.5rem; font-weight: 900; }
+.topic__title { flex: 1; min-width: 12rem; }
+.topic__title h2 { margin: 0; color: var(--topic); font-size: clamp(1.5rem, 1.4vw + 1rem, 2rem); }
+.topic__title p { margin: 0; color: var(--ink-soft); }
+.topic__tools { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.topic__games { display: grid; gap: var(--space-4); }
+@media (min-width: 900px) { .topic__games { grid-template-columns: 1fr 1fr; } }
+.game-block { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg);
+  background: var(--neutral); border: 2px solid var(--line); }
+.game-block--rebus { background: linear-gradient(180deg, #fff1f3, #fff); border-color: #ffd0d8; }
+.game-block--quiz { background: linear-gradient(180deg, #eaf2ff, #fff); border-color: #cddffd; }
+.game-block__head { display: flex; gap: var(--space-3); align-items: flex-start; }
+.game-block__head h3 { margin: 0; font-size: 1.3rem; }
+.game-block__icon { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 16px; color: #fff; }
+.game-block--rebus .game-block__icon { background: var(--opt-1); }
+.game-block--quiz .game-block__icon { background: var(--opt-2); }
+.game-block__about { margin: 0; color: var(--ink-soft); font-size: .95rem; }
+.game-block__empty { margin: 0; color: var(--ink-faint); }
+.game-block__new { align-self: flex-start; }
+.game-block .set-list { margin: 0; }
+.topics__add { margin: var(--space-6) 0 var(--space-10); }
+
+/* редактор вариантов теста */
+.options-editor { display: grid; gap: var(--space-2); }
+.option-edit { display: flex; align-items: center; gap: var(--space-2); }
+.option-edit .input { flex: 1; }
+.option-edit__mark { position: relative; cursor: pointer; }
+.option-edit__mark input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.option-edit__letter { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; font-weight: 900; font-size: 1.2rem;
+  color: #fff; opacity: .45; transition: opacity .15s, transform .15s; }
+.option-edit__letter--1 { background: var(--opt-1); }
+.option-edit__letter--2 { background: var(--opt-2); }
+.option-edit__letter--3 { background: var(--opt-3); }
+.option-edit__letter--4 { background: var(--opt-4); }
+.option-edit__mark input:checked + .option-edit__letter { opacity: 1; transform: scale(1.08); box-shadow: 0 0 0 4px var(--amber); }
+.option-edit__mark input:focus-visible + .option-edit__letter { outline: 3px solid var(--forest); outline-offset: 2px; }
+.option-edit--error .input { border-color: var(--berry); }
+
+/* варианты в списке вопросов */
+.quiz-preview { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.quiz-preview__opt { color: var(--ink-soft); }
+.quiz-preview__opt--correct { color: var(--moss-600); font-weight: 800; }
+.quiz-preview__opt--correct::after { content: " ✓"; }
+.set-hero__topic { margin: 0 0 var(--space-1); font-weight: 900; color: var(--moss); text-transform: uppercase; letter-spacing: .06em; }

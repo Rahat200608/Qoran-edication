@@ -1,140 +1,95 @@
 /* ==========================================================
-   Главная, вход в игру, вход администратора, ошибки
+   Quran Quest — главная и страницы входа: ярко, крупно, для детей
    ========================================================== */
-
-/* ---------- Первый экран: пейзаж + слоган ---------- */
-.page-home { background: var(--forest-900); }
 .home { flex: 1; }
-.home > .flash-list { position: relative; z-index: 2; max-width: var(--container); margin: 90px auto 0; padding-inline: var(--space-4); }
+.home > .flash-list { max-width: var(--container); margin: var(--space-6) auto 0; padding-inline: var(--space-4); }
 
-.eco-hero {
-  --hero-photo: none;
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  min-height: 100svh;
-  padding-block: 110px var(--space-16);
-  color: var(--parchment);
-  background-color: var(--forest);
-  background-image:
-    linear-gradient(100deg, rgb(15 42 29 / .72) 0%, rgb(15 42 29 / .5) 34%, rgb(15 42 29 / .08) 64%, transparent 100%),
-    linear-gradient(180deg, rgb(15 42 29 / .25) 0%, transparent 20%, transparent 78%, rgb(15 42 29 / .7) 100%),
-    var(--hero-photo);
-  background-size: cover;
-  background-position: center;
-  overflow: hidden;
-}
-.eco-hero__inner { position: relative; z-index: 1; text-shadow: 0 1px 18px rgb(10 30 20 / .45); }
-.eco-hero__brand { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-6); }
-.eco-hero__logo { width: 56px; height: 56px; border-radius: 18px; box-shadow: 0 0 0 1px rgb(184 221 160 / .3), 0 12px 30px rgb(0 0 0 / .3); }
-.eco-hero__name { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; letter-spacing: .08em; color: var(--sprout); }
+.qq-hero { padding-block: var(--space-10) var(--space-12); }
+.qq-hero__inner { display: grid; gap: var(--space-8); align-items: center; }
+.qq-hero__brand { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-5); }
+.qq-hero__logo { width: 60px; height: 60px; filter: drop-shadow(0 10px 18px rgb(18 63 122 / .25)); }
+.qq-hero__name { margin: 0; font-weight: 900; font-size: 1.5rem; color: var(--forest); }
+.qq-hero__name span { color: var(--moss); }
+.qq-hero__slogan { margin-bottom: var(--space-4); font-size: clamp(2.4rem, 5vw + 1rem, 4.4rem); line-height: 1.02; }
+.qq-hero__slogan span { display: inline-block; margin-right: .25em; animation: pop-in .7s var(--ease) both; }
+.qq-hero__slogan span:nth-child(1) { color: var(--opt-2); }
+.qq-hero__slogan span:nth-child(2) { color: var(--moss); animation-delay: .15s; }
+.qq-hero__slogan span:nth-child(3) { color: var(--opt-1); animation-delay: .3s; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(18px) scale(.9); } to { opacity: 1; transform: none; } }
+.qq-hero__lead { max-width: 36rem; font-size: 1.15rem; color: var(--ink-soft); }
 
-.eco-hero__slogan {
-  display: grid;
-  margin: 0 0 var(--space-6);
-  font-size: clamp(2.6rem, 7vw + .5rem, 6rem);
-  line-height: .98;
-  letter-spacing: -.03em;
-  color: var(--parchment);
-}
-.eco-hero__slogan span { display: block; animation: slogan-in .8s var(--ease) both; }
-.eco-hero__slogan span:nth-child(2) { animation-delay: .18s; color: var(--sprout); }
-.eco-hero__slogan span:nth-child(3) { animation-delay: .36s; color: var(--amber); }
-@keyframes slogan-in { from { opacity: 0; transform: translateY(24px); filter: blur(6px); } }
-
-.eco-hero__lead { max-width: 34rem; margin-bottom: var(--space-8); font-size: 1.12rem; color: rgb(244 241 230 / .86); }
-.eco-hero__actions { display: grid; gap: var(--space-3); max-width: 560px; }
-
-.pin-form {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border-radius: 30px;
-  background: rgb(244 241 230 / .12);
-  border: 1px solid rgb(244 241 230 / .25);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
+.pin-form { display: grid; gap: var(--space-3); max-width: 520px; padding: var(--space-4); border-radius: var(--radius-xl);
+  background: var(--surface); box-shadow: var(--shadow-lg); border: 3px solid var(--amber); }
 .pin-form__input {
-  min-height: 56px;
-  padding: 0 var(--space-5);
-  border: 0;
-  border-radius: 999px;
-  background: rgb(255 253 247 / .95);
-  color: var(--forest);
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  font-weight: 700;
-  letter-spacing: .2em;
-  text-align: center;
+  width: 100%; min-height: 64px; padding-inline: var(--space-4); border: 3px solid var(--line); border-radius: var(--radius-lg);
+  font-size: 1.9rem; font-weight: 900; letter-spacing: .25em; text-align: center; color: var(--forest); background: var(--neutral);
 }
-.pin-form__input::placeholder { font-family: var(--font); font-size: 1rem; font-weight: 600; letter-spacing: 0; color: var(--ink-faint); }
-.pin-form__input:focus { outline: none; box-shadow: 0 0 0 4px rgb(233 185 87 / .5); }
+.pin-form__input::placeholder { font-size: 1.05rem; font-weight: 700; letter-spacing: 0; color: var(--ink-faint); }
+.pin-form__input:focus { outline: none; border-color: var(--moss); box-shadow: var(--ring); }
+.qq-hero__admin { margin-top: var(--space-4); }
 
-/* ---------- Игры ---------- */
-.home-games { padding-block: var(--space-16) 0; }
-.home-section-title { margin-bottom: var(--space-8); font-size: clamp(1.5rem, 1.6vw + 1rem, 2.2rem); color: var(--parchment); }
+/* Сцена: полумесяц, звёзды и купол — нарисованы CSS-градиентами, без картинок */
+.qq-scene { position: relative; aspect-ratio: 1; max-width: 420px; justify-self: center; width: 100%;
+  border-radius: 50% 50% var(--radius-xl) var(--radius-xl);
+  background: linear-gradient(180deg, #2f80ed 0%, #6a5cf6 55%, #ff8fab 100%); box-shadow: var(--shadow-lg); overflow: hidden; }
+.qq-scene__moon { position: absolute; top: 14%; right: 18%; width: 26%; aspect-ratio: 1; border-radius: 50%;
+  box-shadow: inset -18px 4px 0 0 var(--amber); transform: rotate(-20deg); }
+.qq-scene__star { position: absolute; width: 10px; height: 10px; background: #fff; border-radius: 50%;
+  box-shadow: 0 0 12px 4px rgb(255 255 255 / .6); animation: twinkle 2.6s ease-in-out infinite; }
+.qq-scene__star:nth-child(2) { top: 18%; left: 20%; }
+.qq-scene__star:nth-child(3) { top: 34%; left: 44%; width: 6px; height: 6px; animation-delay: .6s; }
+.qq-scene__star:nth-child(4) { top: 12%; left: 56%; width: 7px; height: 7px; animation-delay: 1.2s; }
+.qq-scene__star:nth-child(5) { top: 42%; left: 14%; width: 5px; height: 5px; animation-delay: 1.8s; }
+@keyframes twinkle { 50% { opacity: .35; transform: scale(.7); } }
+.qq-scene__dome { position: absolute; left: 50%; bottom: 0; width: 64%; height: 46%; transform: translateX(-50%);
+  background: var(--moss); border-radius: 50% 50% 0 0 / 70% 70% 0 0; }
+.qq-scene__dome::before { content: ""; position: absolute; left: 50%; top: -22%; width: 6px; height: 26%; transform: translateX(-50%);
+  background: var(--amber); border-radius: 3px; }
+.qq-scene__tower { position: absolute; bottom: 0; width: 9%; height: 62%; background: var(--sprout); border-radius: 40px 40px 0 0; }
+.qq-scene__tower--left { left: 6%; }
+.qq-scene__tower--right { right: 6%; }
+.qq-scene__base { position: absolute; left: 0; right: 0; bottom: 0; height: 12%; background: var(--forest); }
+
+.home-games { padding-block: var(--space-8) var(--space-12); }
+.home-section-title { margin-bottom: var(--space-6); text-align: center; font-size: clamp(1.6rem, 1.6vw + 1rem, 2.3rem); }
 .home-games__grid { display: grid; gap: var(--space-6); }
-.game-tile { display: grid; overflow: hidden; border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); }
-.game-tile__art { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
-.game-tile__body { padding: var(--space-6) var(--space-6) var(--space-8); }
-.game-tile__body h3 { font-size: 1.45rem; margin-bottom: var(--space-2); }
-.game-tile__body p { margin: 0; max-width: 34rem; }
-.game-tile--rebus { background: var(--forest-700); color: rgb(244 241 230 / .85); border: 1px solid rgb(184 221 160 / .15); }
-.game-tile--rebus h3 { color: var(--amber); }
-.game-tile--truth { background: var(--parchment); color: var(--ink-soft); }
-.game-tile--truth h3 { color: var(--forest); }
+.game-tile { padding: var(--space-6) var(--space-6) var(--space-8); border-radius: var(--radius-xl); color: #fff;
+  box-shadow: var(--shadow-lg); position: relative; overflow: hidden; }
+.game-tile::after { content: ""; position: absolute; right: -30px; bottom: -30px; width: 140px; height: 140px; border-radius: 50%;
+  background: rgb(255 255 255 / .15); }
+.game-tile__emoji { font-size: 3rem; line-height: 1; margin-bottom: var(--space-3); }
+.game-tile h3 { color: #fff; font-size: 1.6rem; margin-bottom: var(--space-2); }
+.game-tile p { margin: 0; max-width: 32rem; font-size: 1.05rem; opacity: .95; }
+.game-tile--rebus { background: linear-gradient(135deg, var(--opt-1), #ff8f5a); }
+.game-tile--quiz { background: linear-gradient(135deg, var(--opt-2), var(--earth)); }
+.game-tile--topics { background: linear-gradient(135deg, var(--moss), #16c2a3); }
 
-.home-footer { margin-top: var(--space-16); padding-block: var(--space-6); border-top: 1px solid rgb(184 221 160 / .14); color: rgb(244 241 230 / .6); font-size: .92rem; }
+.home-footer { margin-top: auto; padding-block: var(--space-6); color: var(--ink-soft); font-size: .95rem; }
 .home-footer__inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); }
-.home-footer__brand { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--parchment); font-family: var(--font-display); font-weight: 700; }
-.home-footer__brand img { border-radius: 9px; }
+.home-footer__brand { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--forest); font-weight: 900; }
 
-/* ---------- Сцена для входа: озеро/лес, карточка поверх ---------- */
-.page-scene {
-  --scene-photo: none;
-  background-color: var(--forest);
-  background-image:
-    linear-gradient(180deg, rgb(15 42 29 / .35), rgb(15 42 29 / .75)),
-    var(--scene-photo);
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-}
+/* Страницы входа и ошибок: яркая карточка по центру */
 .page--center { display: grid; place-items: center; align-content: center; }
+.join-card { width: 100%; max-width: 460px; padding: var(--space-8) var(--space-6); border-radius: var(--radius-xl);
+  background: var(--surface); box-shadow: var(--shadow-lg); border-top: 8px solid var(--amber); }
+.join-card__icon { display: inline-grid; place-items: center; width: 64px; height: 64px; margin-bottom: var(--space-4);
+  border-radius: 22px; background: linear-gradient(135deg, var(--moss), var(--opt-2)); color: #fff; }
+.join-card__topic { margin: var(--space-3) 0 var(--space-1); font-weight: 900; color: var(--moss); text-transform: uppercase; letter-spacing: .06em; }
+.join-card__title { margin-top: 0; }
+.input--pin { min-height: 64px; font-size: 1.9rem; font-weight: 900; letter-spacing: .2em; text-align: center; }
+.input--big { min-height: 60px; font-size: 1.35rem; font-weight: 800; }
+.error-code { margin: 0; font-size: 4.5rem; font-weight: 900; line-height: 1; color: var(--opt-1); }
 
-.join-card {
-  width: min(100%, 460px);
-  display: grid;
-  justify-items: center;
-  gap: var(--space-3);
-  padding: var(--space-8) var(--space-6);
-  border-radius: var(--radius-xl);
-  background: rgb(255 253 247 / .96);
-  border: 1px solid rgb(255 255 255 / .6);
-  box-shadow: var(--shadow-lg);
-  text-align: center;
-}
-.join-card h1 { margin: 0; }
-.join-card p { margin: 0; }
-.join-card .form { width: 100%; margin-top: var(--space-3); text-align: left; }
-.join-card__icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--sprout-50); color: var(--moss); }
-.join-card__title { overflow-wrap: anywhere; }
+.steps { display: flex; gap: var(--space-2); margin: 0 0 var(--space-6); padding: 0; list-style: none; }
+.steps__item { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3);
+  border-radius: 999px; background: var(--neutral); color: var(--ink-faint); font-weight: 800; font-size: .9rem; }
+.steps__item span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--line); color: var(--ink-soft); }
+.steps__item.is-current { background: var(--amber-50); color: var(--forest); }
+.steps__item.is-current span { background: var(--amber); color: var(--forest); }
+.steps__item.is-done span { background: var(--moss); color: #fff; }
 
-.steps { display: flex; gap: var(--space-2); list-style: none; margin: 0 0 var(--space-3); padding: 0; }
-.steps__item { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); border-radius: 999px; background: var(--surface-2); color: var(--ink-faint); font-size: .85rem; font-weight: 600; }
-.steps__item span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--line); color: var(--ink-soft); font-size: .78rem; }
-.steps__item.is-current { background: var(--sprout-50); color: var(--moss-600); }
-.steps__item.is-current span { background: var(--moss); color: #fff; }
-.steps__item.is-done span { background: var(--amber); color: var(--forest); }
-
-@media (min-width: 600px) {
-  .pin-form { grid-template-columns: 1fr auto; border-radius: 999px; }
-  .eco-hero__actions { justify-items: start; }
-  .join-card { padding: var(--space-10) var(--space-8); }
-}
 @media (min-width: 900px) {
-  .home-games__grid { grid-template-columns: 1.15fr 1fr; align-items: start; }
-  .game-tile--truth { margin-top: var(--space-12); }
+  .qq-hero { padding-block: var(--space-16); }
+  .qq-hero__inner { grid-template-columns: 1.15fr .85fr; }
+  .home-games__grid { grid-template-columns: repeat(3, 1fr); }
 }

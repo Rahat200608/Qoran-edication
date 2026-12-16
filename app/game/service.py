@@ -38,7 +38,7 @@ def normalize_pin(raw: str | None) -> str:
     """Оставляет только цифры; проверяет длину PIN."""
     pin = "".join(ch for ch in (raw or "") if ch.isdigit())
     if len(pin) != PIN_LENGTH:
-        raise ValidationError("PIN состоит из 6 цифр", code="BAD_PIN")
+        raise ValidationError("PIN 6 сандан турат", code="BAD_PIN")
     return pin
 
 
@@ -48,14 +48,14 @@ def generate_pin(conn: sqlite3.Connection, attempts: int = 50) -> str:
         pin = f"{secrets.randbelow(900000) + 100000}"
         if not repo.pin_in_use(conn, pin):
             return pin
-    raise ConflictError("Не удалось подобрать свободный PIN, попробуйте ещё раз")
+    raise ConflictError("Бош PIN табылган жок, кайра аракет кылыңыз")
 
 
 def create_room(conn: sqlite3.Connection, set_id: int, admin_id: int) -> dict:
     """Создаёт комнату в статусе lobby для набора администратора."""
     question_set = get_owned_set(conn, set_id, admin_id)
     if not repo.list_questions(conn, set_id):
-        raise ValidationError("В наборе нет вопросов")
+        raise ValidationError("Топтомдо суроо жок")
     for _ in range(3):
         pin = generate_pin(conn)
         try:
@@ -63,13 +63,13 @@ def create_room(conn: sqlite3.Connection, set_id: int, admin_id: int) -> dict:
         except repo.IntegrityError:  # гонка за PIN — пробуем другой
             continue
         return repo.get_room(conn, room_id)
-    raise ConflictError("Не удалось создать комнату, попробуйте ещё раз")
+    raise ConflictError("Бөлмө түзүлгөн жок, кайра аракет кылыңыз")
 
 
 def get_active_room(conn: sqlite3.Connection, pin: str) -> dict:
     room = repo.get_active_room_by_pin(conn, pin)
     if not room:
-        raise NotFoundError("Игра с таким PIN не найдена или уже завершена", code="ROOM_NOT_FOUND")
+        raise NotFoundError("Мындай PIN менен оюн табылган жок же ал бүтүп калган", code="ROOM_NOT_FOUND")
     return room
 
 
@@ -150,7 +150,7 @@ def load_room(conn: sqlite3.Connection, pin: str) -> Room:
         game_manager.remove(pin)
     row = repo.get_active_room_by_pin(conn, pin)
     if row is None:
-        raise NotFoundError("Игра не найдена или уже завершена", code="ROOM_NOT_FOUND")
+        raise NotFoundError("Оюн табылган жок же бүтүп калган", code="ROOM_NOT_FOUND")
     state = Room.from_db(row, repo.list_questions(conn, row["set_id"]), repo.list_players(conn, row["id"]))
     game_manager.cleanup(_cfg("ROOM_IDLE_TTL_SECONDS"))
     return game_manager.add(state)
@@ -159,10 +159,10 @@ def load_room(conn: sqlite3.Connection, pin: str) -> Room:
 def _require(sid: str, role: str) -> tuple[SidBinding, Room]:
     binding = game_manager.binding(sid)
     if binding is None or binding.role != role:
-        raise PermissionDeniedError("Сначала подключитесь к игре", code="NOT_JOINED")
+        raise PermissionDeniedError("Адегенде оюнга кошулуңуз", code="NOT_JOINED")
     room = game_manager.get(binding.pin)
     if room is None:
-        raise NotFoundError("Игра не найдена", code="ROOM_NOT_FOUND")
+        raise NotFoundError("Оюн табылган жок", code="ROOM_NOT_FOUND")
     return binding, room
 
 
@@ -221,10 +221,10 @@ def _throttled_flush(app, room: Room, key: str, build, delay: float) -> None:
 # ====================================================================== регистрация (HTTP)
 def clean_nickname(raw: object) -> str:
     if not isinstance(raw, str):
-        raise ValidationError("Введите никнейм", code="BAD_NICKNAME")
+        raise ValidationError("Атыңды жаз", code="BAD_NICKNAME")
     nickname = " ".join(raw.split())
     if not NICKNAME_RE.match(nickname):
-        raise ValidationError("Никнейм: 2–20 символов — буквы, цифры, пробел, «.», «-», «_»",
+        raise ValidationError("Аты: 2–20 белги — тамгалар, сандар, боштук, «.», «-», «_»",
                               code="BAD_NICKNAME")
     return nickname
 
@@ -234,17 +234,17 @@ def register_player(conn: sqlite3.Connection, pin: str, nickname_raw: str | None
     nickname = clean_nickname(nickname_raw)
     row = repo.get_active_room_by_pin(conn, pin)
     if row is None:
-        raise NotFoundError("Игра с таким PIN не найдена или уже завершена", code="ROOM_NOT_FOUND")
+        raise NotFoundError("Мындай PIN менен оюн табылган жок же ал бүтүп калган", code="ROOM_NOT_FOUND")
     if repo.count_players(conn, row["id"]) >= _cfg("MAX_PLAYERS_PER_ROOM"):
-        raise ConflictError("В комнате нет свободных мест", code="ROOM_FULL")
+        raise ConflictError("Бөлмөдө бош орун жок", code="ROOM_FULL")
     if repo.nickname_taken(conn, row["id"], nickname):
-        raise ConflictError("Этот никнейм уже занят в игре — выберите другой", code="NICKNAME_TAKEN")
+        raise ConflictError("Бул ат оюнда бар — башка ат тандаңыз", code="NICKNAME_TAKEN")
     token = secrets.token_hex(16)
     avatar = secrets.choice(AVATARS)
     try:
         player_id = repo.create_player(conn, row["id"], nickname, token, avatar)
     except repo.IntegrityError as err:
-        raise ConflictError("Этот никнейм уже занят в игре — выберите другой",
+        raise ConflictError("Бул ат оюнда бар — башка ат тандаңыз",
                             code="NICKNAME_TAKEN") from err
     room = game_manager.get(pin)
     if room is not None:
@@ -259,14 +259,14 @@ def register_player(conn: sqlite3.Connection, pin: str, nickname_raw: str | None
 # ====================================================================== подключение по сокету
 def host_join(conn: sqlite3.Connection, sid: str, admin_id: int | None, room_id: Any) -> None:
     if admin_id is None:
-        raise PermissionDeniedError("Требуется вход администратора", code="UNAUTHORIZED")
+        raise PermissionDeniedError("Администратор катары кириңиз", code="UNAUTHORIZED")
     if not isinstance(room_id, int):
-        raise ValidationError("Некорректная игра")
+        raise ValidationError("Оюн туура эмес")
     row = repo.get_room(conn, room_id)
     if row is None or row["host_id"] != admin_id:
-        raise PermissionDeniedError("Это не ваша игра")
+        raise PermissionDeniedError("Бул сиздин оюн эмес")
     if row["status"] not in ("lobby", "running"):
-        raise GameError("Игра уже завершена", code="ROOM_CLOSED")
+        raise GameError("Оюн бүтүп калган", code="ROOM_CLOSED")
     room = load_room(conn, row["pin"])
     with room.lock:
         room.host_sids.add(sid)
@@ -286,13 +286,13 @@ def host_join(conn: sqlite3.Connection, sid: str, admin_id: int | None, room_id:
 
 def player_join(conn: sqlite3.Connection, sid: str, pin: Any, token: Any) -> None:
     if not isinstance(pin, str) or not isinstance(token, str) or len(token) != 32:
-        raise ValidationError("Нет данных для входа в игру", code="BAD_TOKEN")
+        raise ValidationError("Оюнга кирүү үчүн маалымат жок", code="BAD_TOKEN")
     player = repo.get_player_by_token(conn, token)
     room = load_room(conn, pin) if player else None
     if player is None or room is None or player["room_id"] != room.room_id:
-        raise PermissionDeniedError("Вы не зарегистрированы в этой игре", code="BAD_TOKEN")
+        raise PermissionDeniedError("Сен бул оюнга катталган эмессиң", code="BAD_TOKEN")
     if player["is_kicked"]:
-        raise PermissionDeniedError("Ведущий удалил вас из игры", code="KICKED")
+        raise PermissionDeniedError("Алып баруучу сени оюндан чыгарды", code="KICKED")
     with room.lock:
         state = room.add_player(player)
         state.sids.add(sid)
@@ -322,7 +322,7 @@ def handle_disconnect(conn: sqlite3.Connection, sid: str) -> None:
             room.host_sids.discard(sid)
             paused = not room.host_sids and room.pause()
         if paused:
-            _emit("game_paused", {"reason": "Ведущий отключился. Игра на паузе."}, room.channel)
+            _emit("game_paused", {"reason": "Алып баруучу ажырап калды. Оюн тыныгууда."}, room.channel)
         return
     with room.lock:
         state = room.players.get(binding.player_id)
@@ -347,9 +347,9 @@ def start_game(conn: sqlite3.Connection, sid: str) -> None:
     _binding, room = _require(sid, "host")
     with room.lock:
         if room.phase != LOBBY:
-            raise GameError("Игра уже идёт", code="ALREADY_STARTED")
+            raise GameError("Оюн жүрүп жатат", code="ALREADY_STARTED")
         if not room.players:
-            raise GameError("Дождитесь хотя бы одного игрока", code="NO_PLAYERS")
+            raise GameError("Жок дегенде бир оюнчуну күтүңүз", code="NO_PLAYERS")
     settings = repo.get_room(conn, room.room_id)
     with room.lock:
         if settings:
@@ -364,12 +364,12 @@ def next_question(conn: sqlite3.Connection, sid: str) -> None:
     _binding, room = _require(sid, "host")
     with room.lock:
         if room.phase != REVEAL:
-            raise GameError("Сейчас нельзя перейти к следующему вопросу", code="BAD_PHASE")
+            raise GameError("Азыр кийинки суроого өтүүгө болбойт", code="BAD_PHASE")
         if room.is_last_question:
-            raise GameError("Это был последний вопрос — покажите итоги", code="NO_MORE_QUESTIONS")
+            raise GameError("Бул акыркы суроо болчу — жыйынтыкты көрсөтүңүз", code="NO_MORE_QUESTIONS")
         seq = room.seq
     if not _begin_next_question(conn, room, expected_phase=REVEAL, expected_seq=seq):
-        raise GameError("Следующий вопрос уже открыт", code="BAD_PHASE")
+        raise GameError("Кийинки суроо ачылып калган", code="BAD_PHASE")
 
 
 def skip_question(conn: sqlite3.Connection, sid: str) -> None:
@@ -377,7 +377,7 @@ def skip_question(conn: sqlite3.Connection, sid: str) -> None:
     _binding, room = _require(sid, "host")
     with room.lock:
         if room.phase != QUESTION:
-            raise GameError("Сейчас нет активного вопроса", code="BAD_PHASE")
+            raise GameError("Азыр ачык суроо жок", code="BAD_PHASE")
         seq = room.seq
     end_question(conn, room, seq)
 
@@ -505,13 +505,13 @@ def finish_game(conn: sqlite3.Connection, sid: str) -> None:
     with room.lock:
         phase, seq = room.phase, room.seq
     if phase == LOBBY:
-        raise GameError("Игра ещё не начиналась", code="BAD_PHASE")
+        raise GameError("Оюн али башталган жок", code="BAD_PHASE")
     if phase == FINISHED:
-        raise GameError("Игра уже завершена", code="BAD_PHASE")
+        raise GameError("Оюн бүтүп калган", code="BAD_PHASE")
     if phase == QUESTION:
         end_question(conn, room, seq)
     if not _finish_room(conn, room):
-        raise GameError("Игра уже завершена", code="BAD_PHASE")
+        raise GameError("Оюн бүтүп калган", code="BAD_PHASE")
 
 
 def _finish_room(conn: sqlite3.Connection, room: Room, expected_seq: int | None = None) -> bool:
@@ -543,15 +543,15 @@ def _finish_room(conn: sqlite3.Connection, room: Room, expected_seq: int | None 
 def kick_player(conn: sqlite3.Connection, sid: str, player_id: Any) -> None:
     _binding, room = _require(sid, "host")
     if not isinstance(player_id, int):
-        raise ValidationError("Некорректный игрок")
+        raise ValidationError("Оюнчу туура эмес")
     with room.lock:
         state = room.players.pop(player_id, None)
         room.answered.discard(player_id)
     if state is None:
-        raise NotFoundError("Игрок не найден")
+        raise NotFoundError("Оюнчу табылган жок")
     repo.kick_player(conn, player_id)
     channel = personal_channel(room.pin, player_id)
-    _emit("kicked", {"message": "Ведущий удалил вас из игры"}, channel)
+    _emit("kicked", {"message": "Алып баруучу сени оюндан чыгарды"}, channel)
     for player_sid in list(state.sids):
         game_manager.unbind(player_sid)
         leave_room(room.channel, sid=player_sid, namespace="/")
@@ -568,7 +568,7 @@ def abort_game(room_row: dict[str, Any]) -> None:
         with room.lock:
             room.phase = FINISHED
             room.seq += 1
-        _emit("game_aborted", {"message": "Ведущий завершил игру"}, room.channel)
+        _emit("game_aborted", {"message": "Алып баруучу оюнду бүтүрдү"}, room.channel)
         game_manager.remove(room.pin)
 
 
@@ -578,20 +578,20 @@ def submit_answer(conn: sqlite3.Connection, sid: str, data: dict[str, Any]) -> N
     player_id = binding.player_id
     question_id = data.get("question_id")
     if not isinstance(question_id, int):
-        raise ValidationError("Некорректный вопрос", code="BAD_QUESTION")
+        raise ValidationError("Суроо туура эмес", code="BAD_QUESTION")
     grace = float(_cfg("ANSWER_GRACE_SECONDS"))
     with room.lock:
         if room.phase != QUESTION or room.paused:
-            raise GameError("Приём ответов закрыт", code="NOT_ACCEPTING")
+            raise GameError("Жооп кабыл алуу жабылды", code="NOT_ACCEPTING")
         question = room.current_question
         if question["id"] != question_id:
-            raise GameError("Этот вопрос уже закрыт", code="STALE_QUESTION")
+            raise GameError("Бул суроо жабылып калган", code="STALE_QUESTION")
         if player_id not in room.players:
-            raise PermissionDeniedError("Вы не участвуете в игре", code="NOT_PLAYER")
+            raise PermissionDeniedError("Сен бул оюнга катышпайсың", code="NOT_PLAYER")
         if player_id in room.answered:
-            raise GameError("Вы уже ответили на этот вопрос", code="ALREADY_ANSWERED")
+            raise GameError("Сен бул суроого жооп бердиң", code="ALREADY_ANSWERED")
         if time.monotonic() > room.deadline_mono + grace:
-            raise GameError("Время вышло", code="TIME_UP")
+            raise GameError("Убакыт бүттү", code="TIME_UP")
         try:
             answer = room.game_type.parse_answer(data)
         except AnswerFormatError as err:
@@ -611,7 +611,7 @@ def submit_answer(conn: sqlite3.Connection, sid: str, data: dict[str, Any]) -> N
     crashed = True
     try:
         saved = repo.record_answer(conn, player_id, question_id, answer_text=answer["answer_text"],
-                                   answer_bool=answer["answer_bool"], is_correct=correct,
+                                   answer_option=answer["answer_option"], is_correct=correct,
                                    response_time_ms=elapsed_ms, points=points)
         crashed = False
     finally:
@@ -621,7 +621,7 @@ def submit_answer(conn: sqlite3.Connection, sid: str, data: dict[str, Any]) -> N
                 room.answered.discard(player_id)  # сбой базы: ответ не сохранён, можно отправить снова
             room.writes_done.notify_all()
     if not saved:
-        raise GameError("Вы уже ответили на этот вопрос", code="ALREADY_ANSWERED")
+        raise GameError("Сен бул суроого жооп бердиң", code="ALREADY_ANSWERED")
     with room.lock:
         everyone = room.seq == seq and room.phase == QUESTION and _everyone_answered(room)
     # правильность не раскрываем до конца вопроса

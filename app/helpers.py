@@ -90,7 +90,7 @@ def _check_csrf() -> None:
     sent = request.headers.get("X-CSRFToken") or request.form.get("csrf_token", "")
     expected = session.get("_csrf", "")
     if not expected or not sent or not hmac.compare_digest(sent, expected):
-        abort(400, description="Сессия устарела. Обновите страницу и попробуйте снова.")
+        abort(400, description="Сессиянын мөөнөтү бүттү. Баракты жаңылап, кайра аракет кылыңыз.")
 
 
 def _security_headers(response):
@@ -137,19 +137,19 @@ def questions_dir(upload_dir: str) -> Path:
 def save_question_image(file: FileStorage, upload_dir: str, max_bytes: int) -> str:
     """Проверяет и сохраняет изображение. Возвращает URL вида /uploads/questions/<имя>."""
     if file is None or not file.filename:
-        raise ValidationError("Файл не выбран", code="IMAGE_MISSING")
+        raise ValidationError("Файл тандалган жок", code="IMAGE_MISSING")
     extension = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
     if extension not in ALLOWED_EXTENSIONS:
-        raise ValidationError("Можно загрузить только JPG, JPEG, PNG или WebP", code="IMAGE_TYPE")
+        raise ValidationError("JPG, JPEG, PNG же WebP гана жүктөсө болот", code="IMAGE_TYPE")
     data = file.stream.read(max_bytes + 1)
     if not data:
-        raise ValidationError("Файл пустой", code="IMAGE_EMPTY")
+        raise ValidationError("Файл бош", code="IMAGE_EMPTY")
     if len(data) > max_bytes:
-        raise ValidationError(f"Файл больше {max_bytes // (1024 * 1024)} МБ", code="IMAGE_SIZE")
+        raise ValidationError(f"Файл {max_bytes // (1024 * 1024)} МБдан чоң", code="IMAGE_SIZE")
     kind = detect_image_type(data[:16])
     expected = "jpg" if extension in ("jpg", "jpeg") else extension
     if kind is None or kind != expected:
-        raise ValidationError("Файл не похож на изображение JPG, PNG или WebP", code="IMAGE_TYPE")
+        raise ValidationError("Файл JPG, PNG же WebP сүрөтүнө окшобойт", code="IMAGE_TYPE")
     url, _public_id = store_image_bytes(data, file.filename, current_app.config, upload_dir=upload_dir)
     return url
 
@@ -176,10 +176,10 @@ def store_image_bytes(content: bytes, filename: str, config: Mapping[str, Any],
     """Сохраняет уже проверенное изображение. Возвращает (url, public_id в Cloudinary или None)."""
     kind = detect_image_type(content[:16])
     if kind is None:
-        raise ValidationError("Файл не похож на изображение JPG, PNG или WebP", code="IMAGE_TYPE")
+        raise ValidationError("Файл JPG, PNG же WebP сүрөтүнө окшобойт", code="IMAGE_TYPE")
     name = secrets.token_hex(16)
     if cloudinary_enabled(config):
-        folder = config.get("CLOUDINARY_FOLDER", "ecoquest/questions")
+        folder = config.get("CLOUDINARY_FOLDER", "quranquest/questions")
         result = _cloudinary(config).upload(
             io.BytesIO(content), folder=folder, public_id=name, resource_type="image",
             overwrite=False, unique_filename=False, use_filename=False)
@@ -193,7 +193,7 @@ def public_id_for(url: str | None, config: Mapping[str, Any]) -> str | None:
     """public_id файла в Cloudinary — только для файлов из папки проекта (чужие ссылки не трогаем)."""
     if not url or not url.startswith(CLOUDINARY_HOST):
         return None
-    folder = config.get("CLOUDINARY_FOLDER", "ecoquest/questions").strip("/")
+    folder = config.get("CLOUDINARY_FOLDER", "quranquest/questions").strip("/")
     marker = "/image/upload/"
     if marker not in url:
         return None
@@ -274,7 +274,7 @@ def leaderboard_csv(board: list[dict[str, Any]], total_questions: int) -> str:
     """CSV для Excel (разделитель «;», UTF-8 с BOM)."""
     buffer = io.StringIO()
     writer = csv.writer(buffer, delimiter=";")
-    writer.writerow(["Место", "Никнейм", "Верных ответов", "Всего вопросов", "Очки", "Время ответов, с"])
+    writer.writerow(["Орун", "Аты", "Туура жооптор", "Бардык суроолор", "Упай", "Жооп берүү убактысы, сек"])
     for row in board:
         writer.writerow([row["rank"], _safe_cell(row["nickname"]), row["correct_count"], total_questions,
                          row["total_score"], f"{row['total_time_ms'] / 1000:.1f}".replace(".", ",")])

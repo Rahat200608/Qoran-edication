@@ -1,40 +1,43 @@
 {# Поля вопроса в зависимости от типа игры. Ожидает: item, form, errors, current_image. #}
 {% from "partials/_ui.html" import icon, field, textarea %}
 {% if item.game_type == 'rebus' %}
-  {{ field('prompt', 'Ребус', form, errors, required=True, hint='Например: 100Л, 40А, ВИ3НА или эмодзи', attrs={'maxlength': 200}) }}
+  {{ field('prompt', 'Ребус', form, errors, required=True, hint='Мисалы: 6Н, 5ИК, аралашкан тамгалар же эмодзи', attrs={'maxlength': 200}) }}
   <div class="form__row form__row--2">
-    {{ field('correct_answer', 'Правильный ответ', form, errors, required=True, attrs={'maxlength': 100}) }}
-    {{ field('accepted_answers', 'Другие верные варианты', form, errors, hint='Через запятую', attrs={'maxlength': 500}) }}
+    {{ field('correct_answer', 'Туура жооп', form, errors, required=True, attrs={'maxlength': 100}) }}
+    {{ field('accepted_answers', 'Башка туура варианттар', form, errors, hint='Үтүр менен', attrs={'maxlength': 500}) }}
   </div>
-  {{ field('hint', 'Подсказка (необязательно)', form, errors, hint='Появится у игроков на второй половине времени', attrs={'maxlength': 200}) }}
+  {{ field('hint', 'Жардам (милдеттүү эмес)', form, errors, hint='Убакыттын экинчи жарымында катышуучуларга көрүнөт', attrs={'maxlength': 200}) }}
 {% else %}
-  {{ textarea('prompt', 'Утверждение', form, errors, required=True, maxlength=500) }}
-  <fieldset class="field">
-    <legend class="field__label">Это утверждение —</legend>
-    <div class="choice-row">
-      <label class="choice">
-        <input type="radio" name="correct_bool" value="1" {% if form.get('correct_bool')|string == '1' %}checked{% endif %}>
-        <span class="choice__box"><span class="choice__dot choice__dot--truth">{{ icon('check') }}</span> Правда</span>
+  {{ textarea('prompt', 'Суроо', form, errors, required=True, maxlength=500) }}
+  <fieldset class="field options-editor">
+    <legend class="field__label">Жооптордун варианттары — туурасын белгилеңиз</legend>
+    {% for i in range(1, 5) %}
+    {% set letter = 'АБВГ'[i - 1] %}
+    <div class="option-edit {% if errors.get('option_' ~ i) %}option-edit--error{% endif %}">
+      <label class="option-edit__mark" title="Туура жооп">
+        <input type="radio" name="correct_option" value="{{ i }}" {% if form.get('correct_option')|string == i|string %}checked{% endif %}>
+        <span class="option-edit__letter option-edit__letter--{{ i }}">{{ letter }}</span>
       </label>
-      <label class="choice">
-        <input type="radio" name="correct_bool" value="0" {% if form.get('correct_bool')|string == '0' %}checked{% endif %}>
-        <span class="choice__box"><span class="choice__dot choice__dot--lie">{{ icon('x') }}</span> Ложь</span>
-      </label>
+      <input class="input" name="option_{{ i }}" aria-label="{{ letter }} варианты" maxlength="200" required
+             value="{{ form.get('option_' ~ i) or '' }}" placeholder="{{ letter }} варианты">
     </div>
-    {% if errors.get('correct_bool') %}<span class="field__error">{{ errors.correct_bool }}</span>{% endif %}
+    {% if errors.get('option_' ~ i) %}<span class="field__error">{{ errors['option_' ~ i] }}</span>{% endif %}
+    {% endfor %}
+    <span class="field__hint">Тамганы басып, туура жоопту белгилеңиз.</span>
+    {% if errors.get('correct_option') %}<span class="field__error">{{ errors.correct_option }}</span>{% endif %}
   </fieldset>
 {% endif %}
 
 {# Загрузка изображения: файл с компьютера или телефона, предпросмотр, замена, удаление #}
 <div class="field image-upload" data-image-upload data-max-bytes="{{ config.MAX_IMAGE_SIZE }}">
-  <span class="field__label" id="image-label">Изображение (необязательно)</span>
+  <span class="field__label" id="image-label">Сүрөт (милдеттүү эмес)</span>
   <div class="image-upload__box" data-dropzone>
-    <img class="image-upload__preview" data-preview alt="Предпросмотр изображения"
+    <img class="image-upload__preview" data-preview alt="Сүрөттүн алдын ала көрүнүшү"
          {% if current_image %}src="{{ current_image }}"{% else %}hidden{% endif %}>
     <p class="image-upload__empty" data-empty {% if current_image %}hidden{% endif %}>
       <span class="image-upload__icon">{{ icon('image', 'icon--lg') }}</span>
-      Изображение не загружено
-      <span class="field__hint">Перетащите файл сюда или нажмите кнопку ниже</span>
+      Сүрөт жүктөлгөн жок
+      <span class="field__hint">Файлды бул жерге сүйрөңүз же төмөнкү баскычты басыңыз</span>
     </p>
     <p class="image-upload__file muted" data-file-name aria-live="polite"></p>
   </div>
@@ -45,15 +48,15 @@
   <div class="btn-row">
     <label class="btn btn--secondary btn--small image-upload__pick" for="f-image" data-pick>
       {{ icon('upload') }}
-      <span data-pick-text>{{ 'Заменить изображение' if current_image else 'Загрузить изображение' }}</span>
+      <span data-pick-text>{{ 'Сүрөттү алмаштыруу' if current_image else 'Сүрөт жүктөө' }}</span>
     </label>
     <button class="btn btn--danger btn--small" type="button" data-remove {% if not current_image %}hidden{% endif %}>
-      {{ icon('trash') }} Удалить изображение
+      {{ icon('trash') }} Сүрөттү өчүрүү
     </button>
   </div>
-  <span class="field__hint" id="image-hint">JPG, JPEG, PNG или WebP, не больше {{ config.MAX_IMAGE_SIZE // (1024 * 1024) }} МБ.</span>
+  <span class="field__hint" id="image-hint">JPG, JPEG, PNG же WebP, {{ config.MAX_IMAGE_SIZE // (1024 * 1024) }} МБдан ашпасын.</span>
   <span class="field__error" id="e-image" role="alert" data-error {% if not errors.get('image') %}hidden{% endif %}>{{ errors.get('image', '') }}</span>
 </div>
 
-{{ textarea('explanation', 'Пояснение после ответа (необязательно)', form, errors) }}
-{{ field('time_limit', 'Время на ответ, сек', form, errors, type='number', hint='Баллы за ответ настраиваются перед запуском игры', attrs={'min': 5, 'max': 120, 'placeholder': 30 if item.game_type == 'rebus' else 15}) }}
+{{ textarea('explanation', 'Жооптон кийинки түшүндүрмө (милдеттүү эмес)', form, errors) }}
+{{ field('time_limit', 'Жооп берүүгө убакыт, сек', form, errors, type='number', hint='Упайлар оюн башталар алдында жөндөлөт', attrs={'min': 5, 'max': 120, 'placeholder': 30 if item.game_type == 'rebus' else 20}) }}

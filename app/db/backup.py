@@ -21,7 +21,7 @@ from typing import Any, Callable
 from . import connect, is_postgres, migrate
 
 # Порядок важен: сначала таблицы, на которые ссылаются другие
-TABLES = ("admins", "question_sets", "questions", "rooms", "players", "player_answers")
+TABLES = ("admins", "topics", "question_sets", "questions", "rooms", "players", "player_answers")
 BACKUP_FORMAT = 1
 
 

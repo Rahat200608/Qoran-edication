@@ -1,47 +1,49 @@
 {% from "partials/_ui.html" import icon %}
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ky">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <meta name="theme-color" content="#173d2b">
-  <meta name="description" content="ECO QUEST — экологические игры-соревнования в реальном времени: эко-ребусы и «Правда или ложь». Исследуй. Узнавай. Сохраняй.">
-  <title>{% block title %}ECO QUEST{% endblock %} — ECO QUEST</title>
+  <meta name="theme-color" content="#123f7a">
+  <meta name="description" content="Quran Quest — балдар үчүн ислам боюнча оюн-мелдеш: ребус жана тест. Оку. Ойно. Үйрөн.">
+  <title>{% block title %}Quran Quest{% endblock %} — Quran Quest</title>
   <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat+Alternates:wght@600;700&family=Onest:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap&subset=cyrillic,cyrillic-ext">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
   {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}" {% block body_attrs %}{% endblock %}>
-  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  <a class="skip-link" href="#main">Негизги мазмунга өтүү</a>
   {% block header %}
   {# Кабинет участника (вход, имя, игра) — без меню ведущего, даже если в браузере выполнен вход ведущего #}
   {% set participant_page = request.endpoint in ('main.join', 'main.join_pin', 'main.play') %}
   {% set show_admin_nav = g.admin and not participant_page %}
   <header class="site-header {% block header_class %}{% endblock %}">
     <div class="container site-header__inner">
-      <a class="logo" href="{{ url_for('admin.dashboard') if show_admin_nav else url_for('main.index') }}" aria-label="ECO QUEST — на главную">
+      <a class="logo" href="{{ url_for('admin.dashboard') if show_admin_nav else url_for('main.index') }}" aria-label="Quran Quest — башкы бетке">
         <img class="logo__mark" src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="40" height="40">
-        <span class="logo__text"><span class="logo__name">ECO QUEST</span><span class="logo__tagline">Исследуй. Узнавай. Сохраняй.</span></span>
+        <span class="logo__text"><span class="logo__name">Quran Quest</span><span class="logo__tagline">Оку. Ойно. Үйрөн.</span></span>
       </a>
       {% if show_admin_nav %}
-      <nav class="site-nav" aria-label="Меню администратора">
+      <nav class="site-nav" aria-label="Администратордун менюсу">
         {% set endpoint = request.endpoint or '' %}
         {% set on_history = endpoint in ('admin.history', 'admin.room_results') %}
         <a class="site-nav__link {{ '' if on_history else 'is-active' }}" href="{{ url_for('admin.dashboard') }}" {% if not on_history %}aria-current="page"{% endif %}>
           {{ icon('home') }}<span class="site-nav__label">Панель</span>
         </a>
         <a class="site-nav__link {{ 'is-active' if on_history }}" href="{{ url_for('admin.history') }}" {% if on_history %}aria-current="page"{% endif %}>
-          {{ icon('history') }}<span class="site-nav__label">История</span>
+          {{ icon('history') }}<span class="site-nav__label">Тарых</span>
         </a>
+        {% if not config.ADMIN_LOGIN_DISABLED %}
         <form method="post" action="{{ url_for('auth.logout') }}" class="site-nav__form">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="site-nav__link site-nav__link--quiet" type="submit">{{ icon('logout') }}<span class="site-nav__label">Выйти</span></button>
+          <button class="site-nav__link site-nav__link--quiet" type="submit">{{ icon('logout') }}<span class="site-nav__label">Чыгуу</span></button>
         </form>
+        {% endif %}
       </nav>
       {% endif %}
     </div>

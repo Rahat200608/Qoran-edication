@@ -197,7 +197,7 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .badge { display: inline-flex; align-items: center; gap: .4em; padding: .32em .8em; border-radius: 999px; font-size: .8rem; font-weight: 700; line-height: 1.2; background: var(--sprout-50); color: var(--moss-600); }
 .badge .icon { width: 1.1em; height: 1.1em; }
 .badge--rebus { background: var(--amber-50); color: #7a5a14; }
-.badge--truth_or_lie { background: var(--sprout-50); color: var(--moss-600); }
+.badge--quiz { background: var(--sprout-50); color: var(--moss-600); }
 .badge--lobby { background: var(--amber-50); color: #7a5a14; }
 .badge--running { background: var(--sprout-50); color: var(--moss-600); }
 .badge--finished { background: var(--parchment-2); color: var(--ink-soft); }

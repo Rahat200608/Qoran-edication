@@ -40,7 +40,7 @@ export function pluralize(n, one, few, many) {
 
 /** Данные игрока в sessionStorage (переживают перезагрузку вкладки). */
 export const playerStore = {
-  key: (pin) => `ecoquest:player:${pin}`,
+  key: (pin) => `quranquest:player:${pin}`,
   get(pin) {
     try {
       return JSON.parse(sessionStorage.getItem(this.key(pin)) ?? 'null');
@@ -114,7 +114,7 @@ export function renderPodium(list, board, myId = null) {
     }, [
       el('span', { className: 'podium__avatar', text: row.avatar || '🙂', attrs: { 'aria-hidden': 'true' } }),
       el('span', { className: 'podium__name', text: row.nickname }),
-      el('span', { className: 'podium__score', text: `${formatScore(row.total_score)} очк.` }),
+      el('span', { className: 'podium__score', text: `${formatScore(row.total_score)} упай` }),
       el('span', { className: 'podium__block', text: String(row.rank) }),
     ]));
   });
@@ -136,7 +136,7 @@ export function renderLeaderboard(list, top, myId = null, previousRanks = null) 
       move = el('span', {
         className: `leaderboard__move leaderboard__move--${up ? 'up' : 'down'}`,
         text: `${up ? '▲' : '▼'}${Math.abs(before - row.rank)}`,
-        attrs: { 'aria-label': up ? `поднялся на ${before - row.rank}` : `опустился на ${row.rank - before}` },
+        attrs: { 'aria-label': up ? `${before - row.rank} орунга көтөрүлдү` : `${row.rank - before} орунга түштү` },
       });
     }
     list.append(el('li', { className: `leaderboard__row${row.id === myId ? ' is-me' : ''}` }, [

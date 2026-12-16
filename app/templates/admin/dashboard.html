@@ -3,77 +3,104 @@
 {% block title %}Панель{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/admin.css') }}">{% endblock %}
 {% block content %}
-{% set forest_photo = photo_path('forest') %}
-<section class="banner banner--forest reveal-up" {% if forest_photo %}style="--banner-photo: url('{{ url_for('static', filename=forest_photo) }}')"{% endif %}>
+<section class="banner reveal-up">
   <div class="banner__text">
-    <p class="banner__kicker">{{ icon('compass') }} Панель ведущего</p>
-    <h1>Здравствуйте, {{ g.admin.username }}</h1>
-    <p>Выберите игру и набор вопросов. После запуска участники подключатся по QR-коду или PIN.</p>
+    <p class="banner__kicker">{{ icon('compass') }} Алып баруучунун панели</p>
+    <h1>Ассалому алейкум!</h1>
+    <p>Теманы, андан кийин оюнду тандаңыз: <strong>ребус</strong> же <strong>тест</strong>.
+      Оюн башталганда катышуучулар QR-код же PIN менен кирет.</p>
   </div>
 </section>
+
+{% if config.ADMIN_LOGIN_DISABLED %}
+<p class="notice" role="status">{{ icon('lock') }} Кабинет азырынча логин жана сырсөзсүз ачык.
+  Сайтты интернетке чыгаруудан мурун логин менен сырсөз коюлат.</p>
+{% endif %}
 
 {% for room in active_rooms %}
 <a class="live-game" href="{{ url_for('admin.room_host', room_id=room.id) }}">
   <span class="live-game__pulse" aria-hidden="true"></span>
   <span class="live-game__text">
-    <strong>{{ 'Идёт игра' if room.status == 'running' else 'Ждём участников' }}</strong>
-    <span>{{ room.set_title }}, PIN <span class="live-game__pin">{{ room.pin }}</span></span>
+    <strong>{{ 'Оюн жүрүп жатат' if room.status == 'running' else 'Катышуучуларды күтүүдөбүз' }}</strong>
+    <span>{{ room.topic_title }} · {{ room.set_title }}, PIN <span class="live-game__pin">{{ room.pin }}</span></span>
   </span>
-  <span class="live-game__cta">Вернуться к игре</span>
+  <span class="live-game__cta">Оюнга кайтуу</span>
 </a>
 {% endfor %}
 
-<div class="expeditions">
-  {% for game_type, art, about in [
-      ('rebus', 'photos/rebus.jpg', 'Участники разгадывают зашифрованное слово о природе и набирают ответ на экранной клавиатуре.'),
-      ('truth_or_lie', 'photos/truth.jpg', 'Участники решают, верно ли утверждение об экологии, и сразу узнают объяснение.')] %}
-  {% set group = sets|selectattr('game_type', 'equalto', game_type)|list %}
-  <section class="expedition expedition--{{ game_type }}" aria-labelledby="exp-{{ game_type }}">
-    <div class="expedition__cover">
-      <img src="{{ url_for('static', filename='img/' ~ art) }}" alt="" width="1200" height="800" loading="lazy">
-    </div>
-    <div class="expedition__body">
-      <div class="expedition__head">
-        <h2 id="exp-{{ game_type }}">{{ GAME_TYPES[game_type] }}</h2>
-        <span class="expedition__count">{{ group|length }} {{ group|length|plural('набор', 'набора', 'наборов') }}</span>
+<div class="topics">
+  {% for topic in topics %}
+  {% set topic_sets = sets|selectattr('topic_id', 'equalto', topic.id)|list %}
+  <section class="topic topic--{{ loop.index0 % 6 }}" aria-labelledby="topic-{{ topic.id }}">
+    <header class="topic__head">
+      <span class="topic__badge" aria-hidden="true">{{ loop.index }}</span>
+      <div class="topic__title">
+        <h2 id="topic-{{ topic.id }}">{{ topic.title }}</h2>
+        {% if topic.description %}<p>{{ topic.description }}</p>{% endif %}
       </div>
-      <p class="expedition__about">{{ about }}</p>
+      <div class="topic__tools">
+        <a class="btn btn--ghost btn--small" href="{{ url_for('admin.topic_edit', topic_id=topic.id) }}">{{ icon('edit') }} Өзгөртүү</a>
+        <form method="post" action="{{ url_for('admin.topic_delete', topic_id=topic.id) }}"
+              data-confirm="«{{ topic.title }}» темасы ичиндеги бардык ребус, тест жана жыйынтыктар менен кошо өчүрүлөт."
+              data-confirm-title="Теманы өчүрөбүзбү?" data-confirm-button="Өчүрүү">
+          {{ csrf() }}<button class="btn btn--ghost btn--small" type="submit">{{ icon('trash') }} Өчүрүү</button>
+        </form>
+      </div>
+    </header>
 
-      {% if group %}
-      <ul class="set-list">
-        {% for s in group %}
-        <li class="set-row">
-          <div class="set-row__info">
-            <a class="set-row__title" href="{{ url_for('admin.set_detail', set_id=s.id) }}">{{ s.title }}</a>
-            <span class="set-row__meta">{{ icon('question') }} {{ s.question_count }} {{ s.question_count|plural('вопрос', 'вопроса', 'вопросов') }}</span>
+    <div class="topic__games">
+      {% for game_type, about in [
+          ('rebus', 'Шифрленген сөздү табып, экрандагы клавиатура менен жазышат.'),
+          ('quiz', 'Төрт варианттын ичинен туура жоопту тандашат: А, Б, В же Г.')] %}
+      {% set group = topic_sets|selectattr('game_type', 'equalto', game_type)|list %}
+      <article class="game-block game-block--{{ game_type }}">
+        <div class="game-block__head">
+          <span class="game-block__icon">{{ icon('puzzle' if game_type == 'rebus' else 'question', 'icon--lg') }}</span>
+          <div>
+            <h3>{{ GAME_TYPES[game_type] }}</h3>
+            <p class="game-block__about">{{ about }}</p>
           </div>
-          <div class="set-row__actions">
-            <a class="btn btn--ghost btn--small" href="{{ url_for('admin.set_detail', set_id=s.id) }}">{{ icon('edit') }} Вопросы</a>
-            <form method="post" action="{{ url_for('admin.room_create') }}">
-              {{ csrf() }}<input type="hidden" name="set_id" value="{{ s.id }}">
-              <button class="btn btn--primary btn--small" type="submit" {% if not s.question_count %}disabled title="Сначала добавьте вопросы"{% endif %}>{{ icon('play') }} Запустить игру</button>
-            </form>
-          </div>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="expedition__empty">{{ icon('sprout') }} Наборов пока нет — создайте первый.</p>
-      {% endif %}
-
-      <a class="btn btn--secondary expedition__new" href="{{ url_for('admin.set_new', type=game_type) }}">{{ icon('plus') }} Новый набор</a>
+        </div>
+        {% if group %}
+        <ul class="set-list">
+          {% for s in group %}
+          <li class="set-row">
+            <div class="set-row__info">
+              <a class="set-row__title" href="{{ url_for('admin.set_detail', set_id=s.id) }}">{{ s.title }}</a>
+              <span class="set-row__meta">{{ icon('question') }} {{ s.question_count }} суроо</span>
+            </div>
+            <div class="set-row__actions">
+              <a class="btn btn--ghost btn--small" href="{{ url_for('admin.set_detail', set_id=s.id) }}">{{ icon('edit') }} Суроолор</a>
+              <form method="post" action="{{ url_for('admin.room_create') }}">
+                {{ csrf() }}<input type="hidden" name="set_id" value="{{ s.id }}">
+                <button class="btn btn--primary btn--small" type="submit" {% if not s.question_count %}disabled title="Адегенде суроо кошуңуз"{% endif %}>{{ icon('play') }} Оюнду баштоо</button>
+              </form>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="game-block__empty">Азырынча топтом жок.</p>
+        {% endif %}
+        <a class="btn btn--secondary btn--small game-block__new" href="{{ url_for('admin.set_new', type=game_type, topic=topic.id) }}">{{ icon('plus') }} Жаңы {{ 'ребус' if game_type == 'rebus' else 'тест' }}</a>
+      </article>
+      {% endfor %}
     </div>
   </section>
+  {% else %}
+  <p class="card">Темалар жок. Биринчи теманы кошуңуз.</p>
   {% endfor %}
 </div>
 
+<p class="topics__add"><a class="btn btn--secondary" href="{{ url_for('admin.topic_new') }}">{{ icon('plus') }} Жаңы тема</a></p>
+
 <section class="backup-panel" aria-labelledby="backup-title">
   <div class="backup-panel__text">
-    <h2 class="h3" id="backup-title">{{ icon('lock') }} Резервная копия</h2>
-    <p>Все наборы, вопросы, изображения и итоги игр в одном ZIP-файле. Сохраняйте копию на компьютер
-      перед конференцией и после неё. Файл содержит данные входа ведущего — не пересылайте его посторонним.</p>
+    <h2 class="h3" id="backup-title">{{ icon('lock') }} Камдык көчүрмө</h2>
+    <p>Бардык темалар, суроолор, сүрөттөр жана оюндардын жыйынтыктары бир ZIP-файлда.
+      Иш-чарадан мурун жана кийин компьютерге сактап коюңуз. Файлды бөтөн адамдарга жөнөтпөңүз.</p>
   </div>
-  <a class="btn btn--secondary" href="{{ url_for('admin.backup_download') }}" download>{{ icon('download') }} Скачать резервную копию</a>
+  <a class="btn btn--secondary" href="{{ url_for('admin.backup_download') }}" download>{{ icon('download') }} Көчүрмөнү жүктөө</a>
 </section>
 {% endblock %}
 {% block scripts %}<script type="module" src="{{ url_for('static', filename='js/pages/admin.js') }}"></script>{% endblock %}

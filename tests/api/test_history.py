@@ -12,7 +12,7 @@ def _room(conn, admin_id, set_id, status, pin, players=1, finished_at=None):
     qid = repo.list_questions(conn, set_id)[0]["id"]
     for i in range(players):
         pid = repo.create_player(conn, room_id, f"P{pin}{i}", f"{pin}{i}".ljust(32, "x"), "")
-        repo.record_answer(conn, pid, qid, answer_text="x", answer_bool=None, is_correct=False,
+        repo.record_answer(conn, pid, qid, answer_text="x", answer_option=None, is_correct=False,
                            response_time_ms=100, points=0)
     return room_id
 
@@ -31,15 +31,15 @@ def data(conn, admin_id, rebus_set_id, login):
 
 def counts(conn):
     return {t: conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-            for t in ("admins", "question_sets", "questions", "rooms", "players", "player_answers")}
+            for t in ("admins", "topics", "question_sets", "questions", "rooms", "players", "player_answers")}
 
 
 def test_history_page(client, data):
     page = client.get("/admin/history").get_data(as_text=True)
-    assert "Очистить историю игр" in page and "Полная очистка данных" in page
+    assert "Оюндардын тарыхын тазалоо" in page and "Маалыматты толук тазалоо" in page
     assert "data-confirm-items" in page  # описание удаляемого для окна подтверждения
     # в истории — только завершённые соревнования (2 из 5), со ссылкой на подробные результаты
-    assert page.count("Подробные результаты") == 2
+    assert page.count("Толук жыйынтык") == 2
     for key in ("finished", "old"):
         assert f"/admin/rooms/{data[key]}/results" in page
     for key in ("aborted", "lobby", "running"):
@@ -69,21 +69,21 @@ def test_delete_old_records(client, conn, data):
     ids = {r["id"] for r in conn.execute("SELECT id FROM rooms")}
     assert data["old"] not in ids and data["finished"] in ids and data["aborted"] in ids
     response = client.post("/admin/history/delete-old", data={"days": "3"}, follow_redirects=True)
-    assert "Выберите срок" in response.get_data(as_text=True)
+    assert "Мөөнөттү тандаңыз" in response.get_data(as_text=True)
 
 
 def test_full_cleanup_requires_confirmation_word(client, conn, data):
     client.post("/admin/history/full-cleanup", data={"confirm_word": "да"})
     assert counts(conn)["rooms"] == 5
-    client.post("/admin/history/full-cleanup", data={"confirm_word": "удалить"})
+    client.post("/admin/history/full-cleanup", data={"confirm_word": "өчүрүү"})
     after = counts(conn)
-    assert after["rooms"] == 2 and after["admins"] == 1 and after["questions"] == 12
+    assert after["rooms"] == 2 and after["admins"] == 1 and after["questions"] == 27
 
 
 def test_cannot_delete_active_room(client, conn, data):
     for key in ("lobby", "running"):
         response = client.post(f"/admin/rooms/{data[key]}/delete", follow_redirects=True)
-        assert "Нельзя удалить активную игру" in response.get_data(as_text=True)
+        assert "Жүрүп жаткан оюнду өчүрүүгө болбойт" in response.get_data(as_text=True)
         assert repo.get_room(conn, data[key]) is not None
     client.post(f"/admin/rooms/{data['finished']}/delete")
     assert repo.get_room(conn, data["finished"]) is None

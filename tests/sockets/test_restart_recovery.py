@@ -6,7 +6,7 @@ from app.game.state import game_manager
 
 from .helpers import Client, create_room, host_client, join_player
 
-ANSWERS = ["стол", "сорока", "семья", "столица"]
+ANSWERS = ["куран", "аят", "сүрө", "алтын"]
 
 
 def restart_server():

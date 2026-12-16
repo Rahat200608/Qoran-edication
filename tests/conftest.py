@@ -77,12 +77,12 @@ def login(client):
 @pytest.fixture
 def rebus_set_id(conn, admin_id):
     return conn.execute(
-        "SELECT id FROM question_sets WHERE owner_id = ? AND game_type = 'rebus'", (admin_id,)
+        "SELECT id FROM question_sets WHERE owner_id = ? AND game_type = 'rebus' ORDER BY id", (admin_id,)
     ).fetchone()["id"]
 
 
 @pytest.fixture
-def truth_set_id(conn, admin_id):
+def quiz_set_id(conn, admin_id):
     return conn.execute(
-        "SELECT id FROM question_sets WHERE owner_id = ? AND game_type = 'truth_or_lie'", (admin_id,)
+        "SELECT id FROM question_sets WHERE owner_id = ? AND game_type = 'quiz' ORDER BY id", (admin_id,)
     ).fetchone()["id"]

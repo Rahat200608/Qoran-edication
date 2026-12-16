@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/_ui.html" import icon %}
-{% block title %}Игра {{ pin }}{% endblock %}
+{% block title %}Оюн {{ pin }}{% endblock %}
 {% block body_class %}game-body{% endblock %}
 {% block main_class %}game-main{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/game.css') }}">{% endblock %}
@@ -11,7 +11,7 @@
     <span id="progress" aria-live="polite"></span>
     <span class="progress-track" aria-hidden="true"><span class="progress-track__fill" id="progress-fill"></span></span>
   </span>
-  <span class="game-bar__score">{{ icon('leaf') }}<span class="visually-hidden">Очки:</span> <strong id="me-score">0</strong></span>
+  <span class="game-bar__score">{{ icon('sparkle') }}<span class="visually-hidden">Упай:</span> <strong id="me-score">0</strong></span>
 </header>
 {% endblock %}
 {% block content %}
@@ -21,7 +21,7 @@
 
   <section class="screen screen--center" data-screen="connecting">
     {% include "partials/_waiting.html" %}
-    <p class="screen__lead">Подключаемся к игре…</p>
+    <p class="screen__lead">Оюнга туташып жатабыз…</p>
   </section>
 
   <section class="screen screen--center lobby" data-screen="lobby" hidden>
@@ -30,9 +30,9 @@
       <span class="lobby-me__avatar" id="lobby-avatar" aria-hidden="true"></span>
     </div>
     <h1 class="lobby-me__name" id="lobby-name"></h1>
-    <p class="lobby-wait"><span class="wait-dots" aria-hidden="true"><i></i><i></i><i></i></span> Вы в игре. Ждём старта соревнования</p>
-    <p class="lobby__count">{{ icon('users') }} <span><span id="lobby-count">0</span> в комнате</span></p>
-    <ul class="player-chips" id="lobby-players" aria-label="Участники"></ul>
+    <p class="lobby-wait"><span class="wait-dots" aria-hidden="true"><i></i><i></i><i></i></span> Сен оюндасың. Мелдештин башталышын күтөбүз</p>
+    <p class="lobby__count">{{ icon('users') }} <span>бөлмөдө <span id="lobby-count">0</span></span></p>
+    <ul class="player-chips" id="lobby-players" aria-label="Катышуучулар"></ul>
   </section>
 
   <section class="screen" data-screen="question" hidden>
@@ -43,47 +43,39 @@
     </div>
 
     <div class="question" id="question">
-      <img class="question__image" id="q-image" alt="Изображение к вопросу" hidden>
+      <img class="question__image" id="q-image" alt="Суроонун сүрөтү" hidden>
       <p class="question__prompt" id="q-prompt"></p>
-      <p class="question__ask" id="q-ask" hidden>Правда или ложь?</p>
       <p class="question__hint question__hint--reserved" id="q-hint" hidden></p>
     </div>
 
     <div class="rebus-input" id="rebus-input" hidden>
       <div class="answer-display" id="answer-display" role="textbox" aria-readonly="true"
-           aria-label="Ваш ответ" aria-describedby="rebus-letters">
+           aria-label="Сенин жообуң" aria-describedby="rebus-letters">
         <div class="answer-display__tiles" id="answer-tiles" aria-hidden="true"></div>
         <span class="visually-hidden" id="answer-sr" aria-live="polite"></span>
       </div>
       <p class="rebus-input__meta" id="rebus-letters"></p>
-      <div class="keyboard" id="keyboard" role="group" aria-label="Экранная клавиатура"></div>
+      <div class="keyboard" id="keyboard" role="group" aria-label="Экрандагы клавиатура"></div>
       <div class="keyboard__actions">
-        <button class="key key--action key--erase" type="button" data-action="erase" aria-label="Стереть последнюю букву">
-          {{ icon('arrow-left') }} Стереть
+        <button class="key key--action key--erase" type="button" data-action="erase" aria-label="Акыркы тамганы өчүрүү">
+          {{ icon('arrow-left') }} Өчүрүү
         </button>
         <button class="key key--submit" type="button" data-action="submit">
-          {{ icon('check') }} Ответить
+          {{ icon('check') }} Жооп берүү
         </button>
       </div>
-      <p class="keyboard__hint">Можно печатать и на обычной клавиатуре: Enter — ответить, Backspace — стереть.</p>
+      <p class="keyboard__hint">Кадимки клавиатура менен да жазса болот: Enter — жооп берүү, Backspace — өчүрүү.</p>
     </div>
 
-    <div class="tf-buttons" id="tf-buttons" hidden>
-      <button class="tf-btn tf-btn--truth" type="button" data-answer="true">
-        <span class="tf-btn__icon">{{ icon('check') }}</span> Правда
-      </button>
-      <button class="tf-btn tf-btn--lie" type="button" data-answer="false">
-        <span class="tf-btn__icon">{{ icon('x') }}</span> Ложь
-      </button>
-    </div>
+    <div class="quiz-options" id="quiz-options" role="group" aria-label="Жооптун варианттары" hidden></div>
   </section>
 
   <section class="screen screen--center" data-screen="answered" hidden>
-    <span class="screen__badge">{{ icon('sprout', 'icon--lg') }}</span>
-    <h2>Ответ принят</h2>
+    <span class="screen__badge">{{ icon('check', 'icon--lg') }}</span>
+    <h2>Жооп кабыл алынды</h2>
     <p class="answered-value" id="answered-value" hidden></p>
-    <p class="screen__lead"><span class="wait-dots" aria-hidden="true"><i></i><i></i><i></i></span> Ждём остальных участников</p>
-    <p class="muted"><span id="answered-count">0</span> из <span id="answered-total">0</span> уже ответили</p>
+    <p class="screen__lead"><span class="wait-dots" aria-hidden="true"><i></i><i></i><i></i></span> Башкаларды күтөбүз</p>
+    <p class="muted"><span id="answered-total">0</span> катышуучунун <span id="answered-count">0</span> жооп берди</p>
   </section>
 
   <section class="screen screen--center" data-screen="result" hidden>
@@ -94,31 +86,31 @@
     </div>
     <div class="reveal card" id="reveal"></div>
     <p class="result__rank" id="result-rank"></p>
-    <p class="result__wait" id="result-wait" aria-live="polite">Ждём следующий вопрос…</p>
+    <p class="result__wait" id="result-wait" aria-live="polite">Кийинки суроону күтөбүз…</p>
   </section>
 
   <section class="screen" data-screen="final" hidden>
-    <h1 class="final-title">{{ icon('trophy') }} Соревнование завершено</h1>
+    <h1 class="final-title">{{ icon('trophy') }} Мелдеш бүттү</h1>
     <div class="final-me card text-center" id="final-me"></div>
-    <ol class="podium" id="final-podium" aria-label="Подиум победителей"></ol>
+    <ol class="podium" id="final-podium" aria-label="Жеңүүчүлөр"></ol>
     <div class="table-wrap card"><table class="table" id="final-table">
-      <thead><tr><th>Место</th><th>Участник</th><th>Верно</th><th>Очки</th></tr></thead><tbody></tbody>
+      <thead><tr><th>Орун</th><th>Катышуучу</th><th>Туура</th><th>Упай</th></tr></thead><tbody></tbody>
     </table></div>
-    <p class="text-center"><a class="btn btn--accent" href="{{ url_for('main.join') }}">{{ icon('qr') }} Новая игра</a></p>
+    <p class="text-center"><a class="btn btn--accent" href="{{ url_for('main.join') }}">{{ icon('qr') }} Жаңы оюн</a></p>
   </section>
 
   <section class="screen screen--center" data-screen="message" hidden>
     <div class="big-icon" id="message-icon" aria-hidden="true">ℹ️</div>
     <h2 id="message-title"></h2>
     <p class="muted" id="message-text"></p>
-    <a class="btn btn--accent" href="{{ url_for('main.join') }}">Ввести PIN</a>
+    <a class="btn btn--accent" href="{{ url_for('main.join') }}">PIN жазуу</a>
   </section>
 
   <div class="overlay" id="paused" hidden role="alert">
     <div class="overlay__box">
       <span class="screen__badge">{{ icon('pause', 'icon--lg') }}</span>
-      <h2>Пауза</h2>
-      <p id="paused-text">Ведущий отключился. Игра продолжится автоматически.</p>
+      <h2>Тыныгуу</h2>
+      <p id="paused-text">Алып баруучу ажырап калды. Оюн өзү уланат.</p>
     </div>
   </div>
 </div>

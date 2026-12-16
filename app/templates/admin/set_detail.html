@@ -7,24 +7,25 @@
 
 <section class="set-hero set-hero--{{ item.game_type }}">
   <div class="set-hero__text">
+    <p class="set-hero__topic">{{ item.topic_title }}</p>
     {{ game_badge(item.game_type) }}
     <h1>{{ item.title }}</h1>
     {% if item.description %}<p class="muted">{{ item.description }}</p>{% endif %}
-    <p class="set-hero__count">{{ icon('question') }} {{ questions|length }} {{ questions|length|plural('вопрос', 'вопроса', 'вопросов') }}</p>
+    <p class="set-hero__count">{{ icon('question') }} {{ questions|length }} суроо</p>
   </div>
   <div class="set-hero__actions">
     <form method="post" action="{{ url_for('admin.room_create') }}">
       {{ csrf() }}<input type="hidden" name="set_id" value="{{ item.id }}">
-      <button class="btn btn--primary btn--large" type="submit" {% if not questions %}disabled title="Сначала добавьте вопросы"{% endif %}>{{ icon('play') }} Запустить игру</button>
+      <button class="btn btn--primary btn--large" type="submit" {% if not questions %}disabled title="Адегенде суроо кошуңуз"{% endif %}>{{ icon('play') }} Оюнду баштоо</button>
     </form>
     <div class="btn-row">
-      <a class="btn btn--secondary btn--small" href="{{ url_for('admin.set_edit', set_id=item.id) }}">{{ icon('edit') }} Настройки</a>
+      <a class="btn btn--secondary btn--small" href="{{ url_for('admin.set_edit', set_id=item.id) }}">{{ icon('edit') }} Жөндөөлөр</a>
       <form method="post" action="{{ url_for('admin.set_delete', set_id=item.id) }}"
-            data-confirm-title="Удалить набор «{{ item.title }}»?"
-            data-confirm="Будут безвозвратно удалены:"
-            data-confirm-items='{{ ["вопросы набора: " ~ questions|length, "их изображения", "результаты игр по этому набору"]|tojson|forceescape }}'
-            data-confirm-button="Удалить набор">
-        {{ csrf() }}<button class="btn btn--danger btn--small" type="submit">{{ icon('trash') }} Удалить</button>
+            data-confirm-title="«{{ item.title }}» топтомун өчүрөбүзбү?"
+            data-confirm="Биротоло өчүрүлөт:"
+            data-confirm-items='{{ ["топтомдун суроолору: " ~ questions|length, "алардын сүрөттөрү", "бул топтом боюнча оюндардын жыйынтыктары"]|tojson|forceescape }}'
+            data-confirm-button="Топтомду өчүрүү">
+        {{ csrf() }}<button class="btn btn--danger btn--small" type="submit">{{ icon('trash') }} Өчүрүү</button>
       </form>
     </div>
   </div>
@@ -32,7 +33,7 @@
 
 <div class="set-layout">
   <section aria-labelledby="questions-title">
-    <div class="section-head"><h2 class="h3" id="questions-title">Вопросы</h2></div>
+    <div class="section-head"><h2 class="h3" id="questions-title">Суроолор</h2></div>
     {% if questions %}
     <ol class="question-list">
       {% for q in questions %}
@@ -43,20 +44,20 @@
           <p class="question-item__prompt {% if item.game_type == 'rebus' %}question-item__prompt--rebus{% endif %}">{{ q.prompt }}</p>
           <p class="question-item__answer">
             {% if item.game_type == 'rebus' %}
-              Ответ: <strong>{{ q.correct_answer }}</strong>{% if q.accepted_answers %} <span class="muted">· также {{ q.accepted_answers.replace('|', ', ') }}</span>{% endif %}
+              Жооп: <strong>{{ q.correct_answer }}</strong>{% if q.accepted_answers %} <span class="muted">· дагы {{ q.accepted_answers.replace('|', ', ') }}</span>{% endif %}
             {% else %}
-              <span class="badge {{ 'badge--running' if q.correct_bool else 'badge--aborted' }}">{{ icon('check' if q.correct_bool else 'x') }}{{ 'Правда' if q.correct_bool else 'Ложь' }}</span>
+              <span class="quiz-preview">{% for i in range(1, 5) %}<span class="quiz-preview__opt {{ 'quiz-preview__opt--correct' if q.correct_option == i else '' }}"><b>{{ 'АБВГ'[i - 1] }}</b> {{ q['option_' ~ i] }}</span>{% endfor %}</span>
             {% endif %}
-            <span class="muted">{{ icon('clock') }} {{ q.time_limit }} с</span>
+            <span class="muted">{{ icon('clock') }} {{ q.time_limit }} сек</span>
           </p>
         </div>
         <div class="question-item__actions">
-          <form method="post" action="{{ url_for('admin.question_move', question_id=q.id) }}">{{ csrf() }}<input type="hidden" name="direction" value="up"><button class="btn btn--ghost btn--small btn--icon" type="submit" aria-label="Переместить вверх" title="Выше" {% if loop.first %}disabled{% endif %}>↑</button></form>
-          <form method="post" action="{{ url_for('admin.question_move', question_id=q.id) }}">{{ csrf() }}<input type="hidden" name="direction" value="down"><button class="btn btn--ghost btn--small btn--icon" type="submit" aria-label="Переместить вниз" title="Ниже" {% if loop.last %}disabled{% endif %}>↓</button></form>
-          <a class="btn btn--ghost btn--small btn--icon" href="{{ url_for('admin.question_edit', question_id=q.id) }}" aria-label="Изменить вопрос {{ q.position }}" title="Изменить">{{ icon('edit') }}</a>
+          <form method="post" action="{{ url_for('admin.question_move', question_id=q.id) }}">{{ csrf() }}<input type="hidden" name="direction" value="up"><button class="btn btn--ghost btn--small btn--icon" type="submit" aria-label="Жогору жылдыруу" title="Жогору" {% if loop.first %}disabled{% endif %}>↑</button></form>
+          <form method="post" action="{{ url_for('admin.question_move', question_id=q.id) }}">{{ csrf() }}<input type="hidden" name="direction" value="down"><button class="btn btn--ghost btn--small btn--icon" type="submit" aria-label="Төмөн жылдыруу" title="Төмөн" {% if loop.last %}disabled{% endif %}>↓</button></form>
+          <a class="btn btn--ghost btn--small btn--icon" href="{{ url_for('admin.question_edit', question_id=q.id) }}" aria-label="{{ q.position }}-суроону өзгөртүү" title="Өзгөртүү">{{ icon('edit') }}</a>
           <form method="post" action="{{ url_for('admin.question_delete', question_id=q.id) }}"
-                data-confirm-title="Удалить вопрос №{{ q.position }}?" data-confirm="Вопрос и его изображение будут удалены." data-confirm-button="Удалить вопрос">
-            {{ csrf() }}<button class="btn btn--ghost btn--small btn--icon" type="submit" aria-label="Удалить вопрос {{ q.position }}" title="Удалить">{{ icon('trash') }}</button>
+                data-confirm-title="{{ q.position }}-суроону өчүрөбүзбү?" data-confirm="Суроо жана анын сүрөтү өчүрүлөт." data-confirm-button="Суроону өчүрүү">
+            {{ csrf() }}<button class="btn btn--ghost btn--small btn--icon" type="submit" aria-label="{{ q.position }}-суроону өчүрүү" title="Өчүрүү">{{ icon('trash') }}</button>
           </form>
         </div>
       </li>
@@ -65,20 +66,20 @@
     {% else %}
     <div class="card empty">
       <span class="empty__icon">{{ icon('question') }}</span>
-      <h3>В наборе пока нет вопросов</h3>
-      <p>Добавьте первый вопрос в форме — и можно запускать игру.</p>
+      <h3>Топтомдо азырынча суроо жок</h3>
+      <p>Формага биринчи суроону кошуңуз — анан оюнду баштасаңыз болот.</p>
     </div>
     {% endif %}
   </section>
 
   <section class="card add-card" id="add-question" aria-labelledby="add-title">
-    <h2 class="h3" id="add-title">{{ icon('plus') }} Добавить вопрос</h2>
+    <h2 class="h3" id="add-title">{{ icon('plus') }} Суроо кошуу</h2>
     <form class="form" method="post" action="{{ url_for('admin.question_create', set_id=item.id) }}"
           enctype="multipart/form-data" novalidate>
       {{ csrf() }}
       {% set current_image = None %}
       {% include "admin/_question_fields.html" %}
-      <button class="btn btn--primary btn--block" type="submit">{{ icon('plus') }} Добавить вопрос</button>
+      <button class="btn btn--primary btn--block" type="submit">{{ icon('plus') }} Суроо кошуу</button>
     </form>
   </section>
 </div>

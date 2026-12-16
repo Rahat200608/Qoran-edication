@@ -8,7 +8,7 @@
 
 export function createSocket({ statusEl, onConnect } = {}) {
   if (typeof window.io !== 'function') {
-    throw new Error('Не удалось загрузить библиотеку Socket.IO. Проверьте подключение к интернету.');
+    throw new Error('Socket.IO китепканасы жүктөлгөн жок. Интернетти текшериңиз.');
   }
   const socket = window.io({ transports: ['websocket', 'polling'], reconnectionDelayMax: 4000 });
 
@@ -24,9 +24,9 @@ export function createSocket({ statusEl, onConnect } = {}) {
     onConnect?.(socket);
   });
   socket.on('disconnect', (reason) => {
-    if (reason !== 'io client disconnect') setStatus('Связь потеряна. Переподключаемся…');
+    if (reason !== 'io client disconnect') setStatus('Байланыш үзүлдү. Кайра туташып жатабыз…');
   });
-  socket.on('connect_error', () => setStatus('Не удаётся подключиться к серверу. Пробуем снова…', 'error'));
+  socket.on('connect_error', () => setStatus('Серверге туташуу мүмкүн болбой жатат. Кайра аракет кылабыз…', 'error'));
 
   return socket;
 }

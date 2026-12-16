@@ -13,7 +13,7 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
 
 
 def add_image_question(client, set_id):
-    data = {"prompt": "Солнце — звезда", "correct_bool": "1", "image": (io.BytesIO(PNG), "a.png")}
+    data = {"prompt": "Солнце — звезда", "correct_option": "1", "option_1": "a", "option_2": "b", "option_3": "c", "option_4": "d", "image": (io.BytesIO(PNG), "a.png")}
     client.post(f"/admin/sets/{set_id}/questions", data=data, content_type="multipart/form-data")
 
 
@@ -24,7 +24,7 @@ def play_some(app, client, conn, set_id):
     anna = join_player(app, room["pin"], "Аня")
     host.emit("start_game")
     q = anna.wait_for("question_started")["question"]
-    anna.emit("submit_answer", {"question_id": q["id"], "answer": "стол"})
+    anna.emit("submit_answer", {"question_id": q["id"], "answer": "куран"})
     anna.wait_for("answer_accepted")
     host.emit("finish_game")
     host.wait_for("game_finished")
@@ -34,11 +34,11 @@ def test_backup_requires_login(client):
     assert client.get("/admin/backup.zip").status_code == 302
 
 
-def test_backup_download_contains_everything(app, client, login, conn, truth_set_id, rebus_set_id):
+def test_backup_download_contains_everything(app, client, login, conn, quiz_set_id, rebus_set_id):
     login()
-    add_image_question(client, truth_set_id)
+    add_image_question(client, quiz_set_id)
     play_some(app, client, conn, rebus_set_id)
-    assert "Скачать резервную копию" in client.get("/admin/").get_data(as_text=True)
+    assert "Көчүрмөнү жүктөө" in client.get("/admin/").get_data(as_text=True)
     response = client.get("/admin/backup.zip")
     assert response.status_code == 200 and response.mimetype == "application/zip"
     assert response.headers["Cache-Control"] == "no-store"
@@ -51,9 +51,9 @@ def test_backup_download_contains_everything(app, client, login, conn, truth_set
     assert archive.read(member) == PNG
 
 
-def test_restore_into_empty_db_and_verify(app, client, login, conn, truth_set_id, rebus_set_id, tmp_path):
+def test_restore_into_empty_db_and_verify(app, client, login, conn, quiz_set_id, rebus_set_id, tmp_path):
     login()
-    add_image_question(client, truth_set_id)
+    add_image_question(client, quiz_set_id)
     play_some(app, client, conn, rebus_set_id)
     content = client.get("/admin/backup.zip").data
     target = str(tmp_path / "restored.db")

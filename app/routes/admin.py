@@ -25,8 +25,59 @@ def dashboard():
     """Главная панель: наборы вопросов (отсюда же запускаются игры) и возврат к идущей игре."""
     conn = get_db()
     return render_template("admin/dashboard.html",
+                           topics=repo.list_topics(conn),
                            sets=repo.list_sets(conn, g.admin["id"]),
                            active_rooms=repo.active_rooms(conn, g.admin["id"]))
+
+
+# ---------------------------------------------------------------- темы
+@bp.route("/topics/new", methods=["GET", "POST"])
+def topic_new():
+    form, errors = dict(request.form), {}
+    if request.method == "POST":
+        try:
+            data = management.validate_topic_form(request.form)
+            repo.create_topic(get_db(), data["title"], data["description"])
+        except management.FormErrors as err:
+            errors = err.errors
+        except repo.IntegrityError:
+            errors = {"title": "Мындай тема бар"}
+        else:
+            flash(f"«{data['title']}» темасы түзүлдү.", "success")
+            return redirect(url_for("admin.dashboard"))
+    status = 422 if errors else 200
+    return render_template("admin/topic_form.html", form=form, errors=errors, topic=None), status
+
+
+@bp.route("/topics/<int:topic_id>/edit", methods=["GET", "POST"])
+def topic_edit(topic_id: int):
+    conn = get_db()
+    topic = management.get_topic(conn, topic_id)
+    form, errors = (dict(request.form) if request.method == "POST" else dict(topic)), {}
+    if request.method == "POST":
+        try:
+            data = management.validate_topic_form(request.form)
+            repo.update_topic(conn, topic_id, data["title"], data["description"])
+        except management.FormErrors as err:
+            errors = err.errors
+        except repo.IntegrityError:
+            errors = {"title": "Мындай тема бар"}
+        else:
+            flash("Тема сакталды.", "success")
+            return redirect(url_for("admin.dashboard"))
+    status = 422 if errors else 200
+    return render_template("admin/topic_form.html", form=form, errors=errors, topic=topic), status
+
+
+@bp.post("/topics/<int:topic_id>/delete")
+def topic_delete(topic_id: int):
+    try:
+        topic = management.delete_topic(get_db(), topic_id, _upload_dir())
+    except AppError as err:
+        flash(err.message, "error")
+    else:
+        flash(f"«{topic['title']}» темасы өчүрүлдү.", "success")
+    return redirect(url_for("admin.dashboard"))
 
 
 # ---------------------------------------------------------------- наборы
@@ -35,20 +86,26 @@ def dashboard():
 @bp.route("/sets/new", methods=["GET", "POST"])
 def set_new():
     form, errors = dict(request.form), {}
-    if request.method == "GET" and request.args.get("type") in management.GAME_TYPE_LABELS:
-        form["game_type"] = request.args["type"]
+    conn = get_db()
+    topics = repo.list_topics(conn)
+    if request.method == "GET":
+        if request.args.get("type") in management.GAME_TYPE_LABELS:
+            form["game_type"] = request.args["type"]
+        form["topic_id"] = request.args.get("topic", "")
     if request.method == "POST":
         try:
             data = management.validate_set_form(request.form)
+            if not repo.get_topic(conn, data["topic_id"]):
+                raise management.FormErrors({"topic_id": "Теманы тандаңыз"})
         except management.FormErrors as err:
             errors = err.errors
         else:
-            set_id = repo.create_set(get_db(), g.admin["id"], data["title"], data["description"],
-                                     data["game_type"])
-            flash("Набор создан. Добавьте вопросы.", "success")
+            set_id = repo.create_set(conn, g.admin["id"], data["title"], data["description"],
+                                     data["game_type"], data["topic_id"])
+            flash("Топтом түзүлдү. Суроолорду кошуңуз.", "success")
             return redirect(url_for("admin.set_detail", set_id=set_id))
     status = 422 if errors else 200
-    return render_template("admin/set_form.html", form=form, errors=errors, item=None), status
+    return render_template("admin/set_form.html", form=form, errors=errors, item=None, topics=topics), status
 
 
 @bp.get("/sets/<int:set_id>")
@@ -71,10 +128,11 @@ def set_edit(set_id: int):
             errors = err.errors
         else:
             repo.update_set(conn, set_id, data["title"], data["description"])
-            flash("Набор сохранён.", "success")
+            flash("Топтом сакталды.", "success")
             return redirect(url_for("admin.set_detail", set_id=set_id))
     status = 422 if errors else 200
-    return render_template("admin/set_form.html", form=form, errors=errors, item=item), status
+    return render_template("admin/set_form.html", form=form, errors=errors, item=item,
+                           topics=repo.list_topics(conn)), status
 
 
 @bp.post("/sets/<int:set_id>/delete")
@@ -85,7 +143,7 @@ def set_delete(set_id: int):
     repo.delete_set(conn, set_id)
     for url in images:
         helpers.delete_if_unreferenced(conn, url, _upload_dir())
-    flash(f"Набор «{item['title']}» удалён.", "success")
+    flash(f"«{item['title']}» топтому өчүрүлдү.", "success")
     return redirect(url_for("admin.dashboard"))
 
 
@@ -102,7 +160,7 @@ def question_create(set_id: int):
                                questions=repo.list_questions(conn, set_id),
                                form=dict(request.form), errors=err.errors), 422
     repo.create_question(conn, set_id, data)
-    flash("Вопрос добавлен.", "success")
+    flash("Суроо кошулду.", "success")
     return redirect(url_for("admin.set_detail", set_id=set_id) + "#add-question")
 
 
@@ -122,7 +180,7 @@ def question_edit(question_id: int):
             repo.update_question(conn, question_id, data)
             if data["image_url"] != question["image_url"]:
                 helpers.delete_if_unreferenced(conn, question["image_url"], _upload_dir())
-            flash("Вопрос сохранён.", "success")
+            flash("Суроо сакталды.", "success")
             return redirect(url_for("admin.set_detail", set_id=item["id"]))
     status = 422 if errors else 200
     return render_template("admin/question_edit.html", item=item, question=question,
@@ -135,7 +193,7 @@ def question_delete(question_id: int):
     question, item = management.get_owned_question(conn, question_id, g.admin["id"])
     repo.delete_question(conn, question_id)
     helpers.delete_if_unreferenced(conn, question["image_url"], _upload_dir())
-    flash("Вопрос удалён.", "success")
+    flash("Суроо өчүрүлдү.", "success")
     return redirect(url_for("admin.set_detail", set_id=item["id"]))
 
 
@@ -154,10 +212,10 @@ def room_create():
     try:
         set_id = int(request.form.get("set_id", ""))
     except ValueError:
-        flash("Выберите набор вопросов.", "error")
+        flash("Суроолор топтомун тандаңыз.", "error")
         return redirect(url_for("admin.dashboard"))
     room = game_service.create_room(get_db(), set_id, g.admin["id"])
-    flash(f"Игра создана. PIN: {room['pin']}", "success")
+    flash(f"Оюн түзүлдү. PIN: {room['pin']}", "success")
     return redirect(url_for("admin.room_host", room_id=room["id"]))
 
 
@@ -181,12 +239,12 @@ def room_settings(room_id: int):
     try:
         data = management.validate_room_settings(request.form)
     except management.FormErrors as err:
-        flash("Проверьте настройки: " + "; ".join(err.errors.values()), "error")
+        flash("Жөндөөлөрдү текшериңиз: " + "; ".join(err.errors.values()), "error")
         return redirect(url_for("admin.room_host", room_id=room_id))
     if room["status"] != "lobby" or not repo.update_room_settings(conn, room_id, data):
-        flash("Игра уже началась — настройки изменить нельзя.", "error")
+        flash("Оюн башталып калды — жөндөөлөрдү өзгөртүүгө болбойт.", "error")
     else:
-        flash("Настройки игры сохранены.", "success")
+        flash("Оюндун жөндөөлөрү сакталды.", "success")
     return redirect(url_for("admin.room_host", room_id=room_id))
 
 
@@ -203,7 +261,7 @@ def room_close(room_id: int):
     room = management.get_owned_room(conn, room_id, g.admin["id"])
     if room["status"] in ("lobby", "running"):
         game_service.abort_game(room)
-        flash(f"Игра {room['pin']} прервана.", "info")
+        flash(f"{room['pin']} оюну токтотулду.", "info")
     return redirect(url_for("admin.dashboard"))
 
 
@@ -223,7 +281,7 @@ def room_results_csv(room_id: int):
     room = management.get_owned_room(conn, room_id, g.admin["id"])
     total = management.asked_questions(room, len(repo.list_questions(conn, room["set_id"])))
     content = helpers.leaderboard_csv(repo.leaderboard(conn, room_id), total)
-    filename = f"ecoquest_{room['pin']}_{room_id}.csv"
+    filename = f"quranquest_{room['pin']}_{room_id}.csv"
     return Response(content, mimetype="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
@@ -237,7 +295,7 @@ def backup_download():
 
     content, manifest = build_backup_zip(get_db(), _upload_dir())
     current_app.logger.info("Резервная копия скачана: %s", manifest["counts"])
-    filename = f"ecoquest-backup-{datetime.now().strftime('%Y-%m-%d_%H-%M')}.zip"
+    filename = f"quranquest-backup-{datetime.now().strftime('%Y-%m-%d_%H-%M')}.zip"
     return Response(content, mimetype="application/zip", headers={
         "Content-Disposition": f'attachment; filename="{filename}"',
         "Cache-Control": "no-store",
@@ -253,7 +311,7 @@ def room_delete(room_id: int):
             raise
         flash(err.message, "error")
     else:
-        flash(f"Игра {room['pin']} удалена вместе с результатами.", "success")
+        flash(f"{room['pin']} оюну жыйынтыктары менен кошо өчүрүлдү.", "success")
     return redirect(url_for("admin.history"))
 
 
@@ -271,14 +329,14 @@ def history():
 @bp.post("/history/clear-games")
 def history_clear_games():
     count = management.clear_games(get_db(), g.admin["id"])
-    flash(f"История игр очищена: удалено игр — {count}. Активные игры не затронуты.", "success")
+    flash(f"Оюндардын тарыхы тазаланды: өчүрүлгөн оюндар — {count}. Жүрүп жаткан оюндарга тийген жокпуз.", "success")
     return redirect(url_for("admin.history"))
 
 
 @bp.post("/history/clear-stats")
 def history_clear_stats():
     count = management.clear_participant_stats(get_db(), g.admin["id"])
-    flash(f"Статистика участников очищена: удалено участников — {count}.", "success")
+    flash(f"Катышуучулардын статистикасы тазаланды: өчүрүлгөн катышуучулар — {count}.", "success")
     return redirect(url_for("admin.history"))
 
 
@@ -290,7 +348,7 @@ def history_delete_old():
         flash(err.message, "error")
         return redirect(url_for("admin.history"))
     count = management.delete_old(get_db(), g.admin["id"], days)
-    flash(f"Удалено завершённых игр старше {days} дн.: {count}.", "success")
+    flash(f"{days} күндөн эски бүткөн оюндар өчүрүлдү: {count}.", "success")
     return redirect(url_for("admin.history"))
 
 
@@ -302,8 +360,8 @@ def history_full_cleanup():
     except AppError as err:
         flash(err.message, "error")
         return redirect(url_for("admin.history"))
-    flash(f"Полная очистка выполнена: игр — {result['rooms']}, неиспользуемых изображений — "
-          f"{result['files']}. Наборы вопросов и активные игры сохранены.", "success")
+    flash(f"Толук тазалоо аткарылды: оюндар — {result['rooms']}, колдонулбаган сүрөттөр — "
+          f"{result['files']}. Суроолор топтомдору жана жүрүп жаткан оюндар сакталды.", "success")
     return redirect(url_for("admin.history"))
 
 

@@ -22,7 +22,7 @@ def test_room_info(client, room):
     assert data["ok"] and data["data"]["status"] == "lobby" and data["data"]["player_count"] == 0
     missing = client.get("/api/v1/rooms/000000").get_json()
     assert missing == {"ok": False, "error": {"code": "ROOM_NOT_FOUND",
-                                              "message": "Игра с таким PIN не найдена или уже завершена"}}
+                                              "message": "Мындай PIN менен оюн табылган жок же ал бүтүп калган"}}
 
 
 def test_register_player(client, room):

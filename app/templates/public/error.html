@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/_ui.html" import icon %}
-{% block title %}Ошибка {{ status }}{% endblock %}
+{% block title %}Ката {{ status }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/home.css') }}">{% endblock %}
 {% block main_class %}container page page--center{% endblock %}
 {% block body_class %}page-scene{% endblock %}
@@ -9,8 +9,8 @@
 {% block content %}
 <section class="join-card text-center reveal-up">
   <p class="error-code">{{ status }}</p>
-  <h1 class="h2">Что-то пошло не так</h1>
+  <h1 class="h2">Бир нерсе туура эмес болду</h1>
   <p class="muted">{{ message }}</p>
-  <a class="btn btn--primary" href="{{ url_for('admin.dashboard') if g.admin else url_for('main.index') }}">{{ icon('home') }} {{ 'В панель' if g.admin else 'На главную' }}</a>
+  <a class="btn btn--primary" href="{{ url_for('admin.dashboard') if g.admin else url_for('main.index') }}">{{ icon('home') }} {{ 'Панелге' if g.admin else 'Башкы бетке' }}</a>
 </section>
 {% endblock %}

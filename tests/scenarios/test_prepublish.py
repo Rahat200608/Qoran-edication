@@ -57,7 +57,7 @@ def test_prepublish_checklist(database, tmp_path, cloud):
     client = admin_client(app)
 
     # 1. Создать новую игру
-    response = client.post("/admin/sets/new", data={"title": "Лес и его жители", "game_type": "rebus"})
+    response = client.post("/admin/sets/new", data={"title": "Лес и его жители", "game_type": "rebus", "topic_id": "1"})
     set_id = int(response.headers["Location"].rstrip("/").split("/")[-1])
     # 2–4. Несколько вопросов, у двух — изображения; всё сохранено
     for prompt, answer, image in [("ЛИ100К", "листок", PNG1), ("БЕ3А", "береза", PNG2),

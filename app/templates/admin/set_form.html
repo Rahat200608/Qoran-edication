@@ -1,25 +1,35 @@
 {% extends "base.html" %}
 {% from "partials/_ui.html" import icon, field, textarea, csrf, game_badge %}
-{% block title %}{{ 'Настройки набора' if item else 'Новый набор' }}{% endblock %}
+{% block title %}{{ 'Топтомдун жөндөөлөрү' if item else 'Жаңы топтом' }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/admin.css') }}">{% endblock %}
 {% block content %}
 <a class="back-link" href="{{ url_for('admin.set_detail', set_id=item.id) if item else url_for('admin.dashboard') }}">{{ icon('arrow-left') }} {{ item.title if item else 'Панель' }}</a>
 <section class="card form-card">
-  <p class="eyebrow">{{ icon('sparkle') }} {{ 'Настройки' if item else 'Шаг 1 из 2' }}</p>
-  <h1 class="h2">{{ 'Настройки набора' if item else 'Новый набор вопросов' }}</h1>
+  <p class="eyebrow">{{ icon('sparkle') }} {{ 'Жөндөөлөр' if item else '1-кадам (2ден)' }}</p>
+  <h1 class="h2">{{ 'Топтомдун жөндөөлөрү' if item else 'Жаңы суроолор топтому' }}</h1>
   <form class="form" method="post" novalidate>
     {{ csrf() }}
     {% if not item %}
+    <div class="field">
+      <label class="field__label" for="f-topic_id">Тема</label>
+      <select class="input" id="f-topic_id" name="topic_id" required {% if errors.get('topic_id') %}aria-invalid="true"{% endif %}>
+        <option value="">— теманы тандаңыз —</option>
+        {% for t in topics %}
+        <option value="{{ t.id }}" {% if form.get('topic_id')|string == t.id|string %}selected{% endif %}>{{ t.title }}</option>
+        {% endfor %}
+      </select>
+      {% if errors.get('topic_id') %}<span class="field__error">{{ errors.topic_id }}</span>{% endif %}
+    </div>
     <fieldset class="field type-picker">
-      <legend class="field__label">Выберите игру</legend>
+      <legend class="field__label">Оюндун түрү</legend>
       <div class="type-picker__grid">
         {% for key, label in GAME_TYPES.items() %}
         <label class="type-picker__option">
           <input type="radio" name="game_type" value="{{ key }}" {% if form.get('game_type') == key %}checked{% endif %} required>
           <span class="type-picker__card type-picker__card--{{ key }}">
-            <span class="type-picker__icon">{{ icon('puzzle' if key == 'rebus' else 'scale', 'icon--lg') }}</span>
+            <span class="type-picker__icon">{{ icon('puzzle' if key == 'rebus' else 'question', 'icon--lg') }}</span>
             <strong>{{ label }}</strong>
-            <span class="muted">{{ 'Участники разгадывают зашифрованное слово и вводят ответ' if key == 'rebus' else 'Участники решают, верно ли утверждение' }}</span>
+            <span class="muted">{{ 'Шифрленген сөздү табышат жана жазышат' if key == 'rebus' else 'Төрт варианттын бирин тандашат' }}</span>
           </span>
         </label>
         {% endfor %}
@@ -27,13 +37,13 @@
       {% if errors.get('game_type') %}<span class="field__error">{{ errors.game_type }}</span>{% endif %}
     </fieldset>
     {% else %}
-    <p>Тип игры: {{ game_badge(item.game_type) }} <span class="muted">— не меняется</span></p>
+    <p>Тема: <strong>{{ item.topic_title }}</strong> · Оюн: {{ game_badge(item.game_type) }} <span class="muted">— өзгөрбөйт</span></p>
     {% endif %}
-    {{ field('title', 'Название', form, errors, required=True, attrs={'maxlength': 120, 'placeholder': 'Например, «Животные Африки»'}) }}
-    {{ textarea('description', 'Описание (необязательно)', form, errors) }}
+    {{ field('title', 'Аталышы', form, errors, required=True, attrs={'maxlength': 120, 'placeholder': 'Мисалы, «Фикх: тест 1»'}) }}
+    {{ textarea('description', 'Сүрөттөмө (милдеттүү эмес)', form, errors) }}
     <div class="btn-row">
-      <button class="btn btn--primary" type="submit">{{ icon('check') }} {{ 'Сохранить' if item else 'Создать и добавить вопросы' }}</button>
-      <a class="btn btn--ghost" href="{{ url_for('admin.set_detail', set_id=item.id) if item else url_for('admin.dashboard') }}">Отмена</a>
+      <button class="btn btn--primary" type="submit">{{ icon('check') }} {{ 'Сактоо' if item else 'Түзүү жана суроо кошуу' }}</button>
+      <a class="btn btn--ghost" href="{{ url_for('admin.set_detail', set_id=item.id) if item else url_for('admin.dashboard') }}">Жокко чыгаруу</a>
     </div>
   </form>
 </section>

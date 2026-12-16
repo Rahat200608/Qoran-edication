@@ -27,12 +27,12 @@ def _safe(handler: Callable[[dict[str, Any]], None]):
     def wrapped(data: Any = None):
         sid = request.sid
         if not game_manager.allow(sid):
-            emit("error_message", {"code": "RATE_LIMIT", "message": "Слишком много запросов"}, to=sid)
+            emit("error_message", {"code": "RATE_LIMIT", "message": "Суроо-талап өтө көп"}, to=sid)
             return
         if data is None:
             data = {}
         if not isinstance(data, dict):
-            emit("error_message", {"code": "BAD_PAYLOAD", "message": "Некорректные данные"}, to=sid)
+            emit("error_message", {"code": "BAD_PAYLOAD", "message": "Маалымат туура эмес"}, to=sid)
             return
         try:
             handler(data)
@@ -40,7 +40,7 @@ def _safe(handler: Callable[[dict[str, Any]], None]):
             emit("error_message", {"code": err.code, "message": err.message}, to=sid)
         except Exception:  # noqa: BLE001 — клиент не должен видеть трассировку
             current_app.logger.exception("Ошибка в обработчике %s", handler.__name__)
-            emit("error_message", {"code": "SERVER_ERROR", "message": "Ошибка сервера"}, to=sid)
+            emit("error_message", {"code": "SERVER_ERROR", "message": "Сервердин катасы"}, to=sid)
     return wrapped
 
 

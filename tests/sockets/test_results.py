@@ -11,7 +11,7 @@ def finished_game(app, client, conn, set_id):
     b = join_player(app, room["pin"], "-Бета")
     host.emit("start_game")
     q = a.wait_for("question_started")
-    a.emit("submit_answer", {"question_id": q["question"]["id"], "answer": "стол"})
+    a.emit("submit_answer", {"question_id": q["question"]["id"], "answer": "куран"})
     b.emit("submit_answer", {"question_id": q["question"]["id"], "answer": "стул"})
     host.wait_for("question_ended")
     host.emit("finish_game")
@@ -22,13 +22,13 @@ def finished_game(app, client, conn, set_id):
 def test_results_page_and_csv(app, client, conn, rebus_set_id):
     room, _ = finished_game(app, client, conn, rebus_set_id)
     page = client.get(f"/admin/rooms/{room['id']}/results").get_data(as_text=True)
-    assert "Альфа" in page and "Статистика по вопросам" in page and "100Л" in page
+    assert "Альфа" in page and "Суроолор боюнча статистика" in page and "НАРУК" in page
     assert client.get(f"/admin/rooms/{room['id']}/host").status_code == 302  # завершена → итоги
 
     response = client.get(f"/admin/rooms/{room['id']}/results.csv")
     assert response.status_code == 200 and response.mimetype == "text/csv"
     text = response.get_data(as_text=True)
-    assert text.startswith("﻿Место;Никнейм")
+    assert text.startswith("﻿Орун;Аты")
     assert "1;Альфа;1;1;" in text  # игра завершена после 1-го вопроса
     assert "'-Бета" in text  # защита от CSV-инъекции
 
@@ -54,20 +54,20 @@ def test_dashboard_without_stats_and_history_lists_competition(app, client, conn
     dashboard = client.get("/admin/").get_data(as_text=True)
     for removed in ("игр проведено", "активных комнат", "участников всего", "Последние игры"):
         assert removed not in dashboard
-    assert "Числовые ребусы" in dashboard and "Запустить игру" in dashboard
+    assert "Куран: ребус" in dashboard and "Оюнду баштоо" in dashboard
 
     history = client.get("/admin/history").get_data(as_text=True)
-    assert "Числовые ребусы" in history and "Эко-ребусы" in history
-    assert "Победитель" in history and "Альфа" in history and "Итоговый рейтинг" in history
-    assert "2 участника" in history and "1 вопрос" in history
+    assert "Куран: ребус" in history and "Ребус" in history
+    assert "Жеңүүчү" in history and "Альфа" in history and "Жыйынтык рейтинг" in history
+    assert "2 катышуучу" in history and "1 суроо" in history
     assert f"/admin/rooms/{room['id']}/results" in history
 
 
 def test_navigation(app, client, login):
     login()
     page = client.get("/admin/").get_data(as_text=True)
-    nav = page[page.index('aria-label="Меню администратора"'):page.index("</nav>")]
-    assert "Панель" in nav and "История" in nav and "Выйти" in nav
+    nav = page[page.index('aria-label="Администратордун менюсу"'):page.index("</nav>")]
+    assert "Панель" in nav and "Тарых" in nav and "Чыгуу" in nav
     assert "Наборы" not in nav and "Игры" not in nav
     participant = app.test_client()
     for url in ("/", "/join", "/play/123456"):

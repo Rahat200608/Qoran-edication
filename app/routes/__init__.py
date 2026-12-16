@@ -14,7 +14,7 @@ def register_blueprints(app: Flask) -> None:
     app.jinja_env.filters["plural"] = plural
     app.jinja_env.globals["photo_path"] = photo_path
     app.jinja_env.globals["ROOM_STATUSES"] = {
-        "lobby": "Ожидание", "running": "Идёт игра", "finished": "Завершена", "aborted": "Прервана",
+        "lobby": "Күтүү", "running": "Оюн жүрүп жатат", "finished": "Бүттү", "aborted": "Токтотулду",
     }
 
     app.register_blueprint(public.main_bp)

@@ -93,7 +93,7 @@ def register_player(pin: str):
     """Регистрация игрока-гостя. Возвращает токен для подключения по Socket.IO."""
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
-        return error_response("BAD_JSON", "Ожидается JSON", 400)
+        return error_response("BAD_JSON", "JSON күтүлөт", 400)
     pin = game_service.normalize_pin(pin)
     data = game_service.register_player(get_db(), pin, payload.get("nickname"))
     return success_response(data, 201)
@@ -106,7 +106,7 @@ def my_results():
     conn = get_db()
     player = repo.get_player_by_token(conn, token) if len(token) == 32 else None
     if player is None:
-        raise NotFoundError("Игрок не найден", code="PLAYER_NOT_FOUND")
+        raise NotFoundError("Оюнчу табылган жок", code="PLAYER_NOT_FOUND")
     room = repo.get_room(conn, player["room_id"])
     board = repo.leaderboard(conn, room["id"])
     me = next((row for row in board if row["id"] == player["id"]), None)

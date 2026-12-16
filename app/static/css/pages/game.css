@@ -1,21 +1,19 @@
 /* ==========================================================
-   Игровые экраны ECO QUEST: игрок (телефон) и ведущий (проектор)
+   Игровые экраны Quran Quest: игрок (телефон) и ведущий (проектор)
    ========================================================== */
 .game-body {
-  color: var(--parchment);
-  background-color: var(--forest-900);
-  /* настоящая фотография леса, сильно затемнённая для читаемости */
+  color: #fff;
+  background-color: #2b3fb8;
+  /* яркое «ночное небо»: синий → фиолетовый → розовый, со звёздами и восточным узором */
   background-image:
-    linear-gradient(180deg, rgb(15 42 29 / .9) 0%, rgb(15 42 29 / .84) 55%, rgb(12 34 23 / .95) 100%),
-    url("../../img/photos/forest.jpg");
-  background-size: cover;
-  background-position: center;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.08' stroke-width='2'%3E%3Crect x='25' y='25' width='30' height='30'/%3E%3Crect x='25' y='25' width='30' height='30' transform='rotate(45 40 40)'/%3E%3C/g%3E%3Ccircle cx='8' cy='12' r='1.6' fill='%23fff' fill-opacity='.7'/%3E%3Ccircle cx='66' cy='70' r='1.2' fill='%23fff' fill-opacity='.6'/%3E%3C/svg%3E"),
+    linear-gradient(160deg, #1f5fd6 0%, #5b3fd1 50%, #b04fc4 100%);
   background-attachment: fixed;
 }
-.game-body h1, .game-body h2 { color: var(--parchment); }
+.game-body h1, .game-body h2 { color: #fff; }
 .game-body .card { color: var(--ink); border-color: transparent; }
 .game-body .card h1, .game-body .card h2, .game-body .card h3 { color: var(--forest); }
-.game-body .muted { color: rgb(244 241 230 / .72); }
+.game-body .muted { color: rgb(255 255 255 / .8); }
 .game-body .card .muted { color: var(--ink-soft); }
 .game-main { flex: 1; display: flex; flex-direction: column; padding: var(--space-4) var(--space-4) var(--space-12); }
 .game-main .flash-list { max-width: 640px; margin-inline: auto; }
@@ -183,6 +181,8 @@
 .keyboard__row { display: grid; gap: 4px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
 .keyboard__row--2 { grid-template-columns: repeat(11, minmax(0, 1fr)); padding-inline: 4%; }
 .keyboard__row--3 { grid-template-columns: repeat(9, minmax(0, 1fr)); padding-inline: 12%; }
+.keyboard__row--4 { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-inline: 34%; }
+.keyboard__row--4 .key { background: var(--accent-soft, #fff3c4); font-weight: 800; }
 .keyboard__actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 6px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .keyboard__hint { display: none; margin: 0; text-align: center; font-size: .85rem; color: rgb(244 241 230 / .6); }
 .key {
@@ -414,3 +414,44 @@
 @media (min-width: 640px) {
   .game-settings__row, .game-settings__modes { grid-template-columns: 1fr 1fr; }
 }
+
+
+/* ---------------------------------------------------------- Тест: четыре цветные кнопки А–Г */
+.quiz-options { display: grid; gap: var(--space-3); flex: 1; align-content: start; }
+.quiz-btn {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 72px;
+  padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-lg);
+  color: #fff; font-size: 1.15rem; font-weight: 800; text-align: left; cursor: pointer;
+  background: var(--opt-color, var(--opt-2)); box-shadow: 0 6px 0 rgb(0 0 0 / .22);
+  transition: transform .12s var(--ease), filter .12s, opacity .2s;
+}
+.quiz-btn--1 { --opt-color: var(--opt-1); }
+.quiz-btn--2 { --opt-color: var(--opt-2); }
+.quiz-btn--3 { --opt-color: var(--opt-3); }
+.quiz-btn--4 { --opt-color: var(--opt-4); }
+.quiz-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.quiz-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 rgb(0 0 0 / .22); }
+.quiz-btn:disabled { opacity: .45; cursor: not-allowed; }
+.quiz-btn.is-chosen, .quiz-btn[aria-pressed="true"] { opacity: 1; outline: 5px solid var(--amber); outline-offset: 3px; }
+.quiz-btn__letter {
+  display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px;
+  background: rgb(255 255 255 / .25); font-size: 1.5rem; font-weight: 900;
+}
+.quiz-btn__text { overflow-wrap: anywhere; }
+@media (min-width: 700px) { .quiz-options { grid-template-columns: 1fr 1fr; } .quiz-btn { min-height: 96px; } }
+
+/* легенда вариантов на экране ведущего */
+.quiz-legend { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.quiz-legend__item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg); background: var(--opt-color); color: #fff; font-size: clamp(1.1rem, 1.4vw, 1.6rem); font-weight: 800; }
+@media (min-width: 900px) { .quiz-legend { grid-template-columns: 1fr 1fr; } }
+
+.reveal__answer--option { font-size: clamp(1.3rem, 4vw, 2rem); }
+.reveal__answer--1 { color: var(--opt-1) !important; }
+.reveal__answer--2 { color: var(--opt-2) !important; }
+.reveal__answer--3 { color: var(--opt-3) !important; }
+.reveal__answer--4 { color: var(--opt-4) !important; }
+
+/* весёлая реакция на верный ответ */
+.result[data-kind="correct"] .result__icon { animation: bounce-in .6s var(--ease) both; }
+@keyframes bounce-in { 0% { transform: scale(.3); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }

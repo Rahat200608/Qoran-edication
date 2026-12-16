@@ -7,8 +7,8 @@ def test_home_page(client):
     response = client.get("/")
     assert response.status_code == 200
     page = response.get_data(as_text=True)
-    assert "ECO QUEST" in page and "EDU QUEST" not in page
-    for text in ("Исследуй.", "Узнавай.", "Сохраняй.", "Присоединиться к игре", "Вход для администратора"):
+    assert "Quran Quest" in page and "ECO QUEST" not in page and 'lang="ky"' in page
+    for text in ("Оку.", "Ойно.", "Үйрөн.", "Оюнга кошулуу", "Администратор үчүн кирүү"):
         assert text in page
 
 
@@ -30,7 +30,7 @@ def test_login_success_and_logout(client, login):
 def test_login_wrong_password(client, login):
     response = login(password="wrong-password")
     assert response.status_code == 401
-    assert "Неверный логин или пароль" in response.get_data(as_text=True)
+    assert "Логин же сырсөз туура эмес" in response.get_data(as_text=True)
 
 
 def test_login_rate_limited(client, login):
@@ -63,11 +63,14 @@ def test_csrf_required_when_enabled(tmp_path):
 
 def test_create_set_and_questions(client, login, conn):
     login()
-    response = client.post("/admin/sets/new", data={"title": "Т", "game_type": "rebus"})
+    response = client.post("/admin/sets/new", data={"title": "Т", "game_type": "rebus", "topic_id": "1"})
     assert response.status_code == 422  # короткое название
     response = client.post("/admin/sets/new", data={"title": "Новые ребусы", "game_type": "rebus"})
+    assert response.status_code == 422  # без темы
+    response = client.post("/admin/sets/new", data={"title": "Новые ребусы", "game_type": "rebus", "topic_id": "2"})
     assert response.status_code == 302
     set_id = int(response.headers["Location"].rsplit("/", 1)[-1])
+    assert conn.execute("SELECT topic_id FROM question_sets WHERE id = ?", (set_id,)).fetchone()[0] == 2
 
     bad = client.post(f"/admin/sets/{set_id}/questions", data={"prompt": "", "correct_answer": ""})
     assert bad.status_code == 422
@@ -82,12 +85,15 @@ def test_create_set_and_questions(client, login, conn):
     assert "5НИЦА" in page
 
 
-def test_truth_question_validation(client, login, truth_set_id):
+def test_quiz_question_validation(client, login, quiz_set_id):
     login()
-    response = client.post(f"/admin/sets/{truth_set_id}/questions", data={"prompt": "Земля круглая"})
+    response = client.post(f"/admin/sets/{quiz_set_id}/questions", data={"prompt": "Земля круглая"})
     assert response.status_code == 422
-    response = client.post(f"/admin/sets/{truth_set_id}/questions",
-                           data={"prompt": "Земля круглая", "correct_bool": "1"})
+    response = client.post(f"/admin/sets/{quiz_set_id}/questions",
+                           data={"prompt": "Земля круглая", "correct_option": "1", "option_1": "a"})
+    assert response.status_code == 422  # не все варианты
+    response = client.post(f"/admin/sets/{quiz_set_id}/questions",
+                           data={"prompt": "Земля круглая", "correct_option": "1", "option_1": "a", "option_2": "b", "option_3": "c", "option_4": "d"})
     assert response.status_code == 302
 
 

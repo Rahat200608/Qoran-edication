@@ -13,8 +13,11 @@ def test_migrations_applied_once(app, conn):
 
 def test_admin_and_demo_sets_seeded(conn, admin_id):
     sets = repo.list_sets(conn, admin_id)
-    assert {s["game_type"] for s in sets} == {"rebus", "truth_or_lie"}
-    assert all(s["question_count"] == 6 for s in sets)
+    assert {s["game_type"] for s in sets} == {"rebus", "quiz"}
+    assert [t["title"] for t in repo.list_topics(conn)] == ["Куран", "Фикх", "Акыйда"]
+    # в каждой теме — по ребусу (4 вопроса) и тесту (5 вопросов)
+    assert sorted((s["topic_id"], s["game_type"], s["question_count"]) for s in sets) == [
+        (t, g, n) for t in (1, 2, 3) for g, n in (("quiz", 5), ("rebus", 4))]
 
 
 def test_password_is_hashed(conn):
@@ -62,9 +65,9 @@ def test_record_answer_is_transactional_and_unique(conn, admin_id, rebus_set_id)
     room_id = repo.create_room(conn, rebus_set_id, admin_id, "222222")
     pid = repo.create_player(conn, room_id, "Аня", "a" * 32, "🦊")
     qid = repo.list_questions(conn, rebus_set_id)[0]["id"]
-    assert repo.record_answer(conn, pid, qid, answer_text="стол", answer_bool=None,
+    assert repo.record_answer(conn, pid, qid, answer_text="стол", answer_option=None,
                               is_correct=True, response_time_ms=1500, points=900)
-    assert not repo.record_answer(conn, pid, qid, answer_text="стол", answer_bool=None,
+    assert not repo.record_answer(conn, pid, qid, answer_text="стол", answer_option=None,
                                   is_correct=True, response_time_ms=100, points=999)
     player = repo.get_player(conn, pid)
     assert (player["total_score"], player["total_time_ms"], player["correct_count"]) == (900, 1500, 1)

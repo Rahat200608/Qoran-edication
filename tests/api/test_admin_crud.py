@@ -7,7 +7,7 @@ def test_edit_set(client, login, conn, rebus_set_id):
     assert client.get(f"/admin/sets/{rebus_set_id}/edit").status_code == 200
     assert client.post(f"/admin/sets/{rebus_set_id}/edit", data={"title": "x"}).status_code == 422
     response = client.post(f"/admin/sets/{rebus_set_id}/edit",
-                           data={"title": "Обновлённый", "description": "Новое описание", "game_type": "truth_or_lie"})
+                           data={"title": "Обновлённый", "description": "Новое описание", "game_type": "quiz"})
     assert response.status_code == 302
     item = repo.get_set(conn, rebus_set_id)
     assert item["title"] == "Обновлённый" and item["game_type"] == "rebus"  # тип не меняется
@@ -16,7 +16,7 @@ def test_edit_set(client, login, conn, rebus_set_id):
 def test_edit_question(client, login, conn, rebus_set_id):
     login()
     qid = repo.list_questions(conn, rebus_set_id)[0]["id"]
-    assert "100Л" in client.get(f"/admin/questions/{qid}/edit").get_data(as_text=True)
+    assert "НАРУК" in client.get(f"/admin/questions/{qid}/edit").get_data(as_text=True)
     assert client.post(f"/admin/questions/{qid}/edit", data={"prompt": "X", "correct_answer": "",
                                                               "time_limit": "abc"}).status_code == 422
     client.post(f"/admin/questions/{qid}/edit", data={"prompt": "1000Л", "correct_answer": "тысячал",
@@ -25,14 +25,14 @@ def test_edit_question(client, login, conn, rebus_set_id):
     assert (q["prompt"], q["time_limit"], q["points"]) == ("1000Л", 45, 2000)
 
 
-def test_move_and_delete_question(client, login, conn, truth_set_id):
+def test_move_and_delete_question(client, login, conn, quiz_set_id):
     login()
-    first, second = repo.list_questions(conn, truth_set_id)[:2]
+    first, second = repo.list_questions(conn, quiz_set_id)[:2]
     client.post(f"/admin/questions/{first['id']}/move", data={"direction": "down"})
-    assert repo.list_questions(conn, truth_set_id)[0]["id"] == second["id"]
+    assert repo.list_questions(conn, quiz_set_id)[0]["id"] == second["id"]
     client.post(f"/admin/questions/{first['id']}/delete")
     assert repo.get_question(conn, first["id"]) is None
-    assert len(repo.list_questions(conn, truth_set_id)) == 5
+    assert len(repo.list_questions(conn, quiz_set_id)) == 4
 
 
 def test_delete_set_cascades(client, login, conn, rebus_set_id):

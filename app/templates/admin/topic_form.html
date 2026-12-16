@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/_ui.html" import icon, field, textarea, csrf %}
+{% block title %}{{ 'Теманы өзгөртүү' if topic else 'Жаңы тема' }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/admin.css') }}">{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.dashboard') }}">{{ icon('arrow-left') }} Панель</a>
+<section class="card form-card">
+  <p class="eyebrow">{{ icon('sparkle') }} Тема</p>
+  <h1 class="h2">{{ 'Теманы өзгөртүү' if topic else 'Жаңы тема' }}</h1>
+  <form class="form" method="post" novalidate>
+    {{ csrf() }}
+    {{ field('title', 'Аталышы', form, errors, required=True, attrs={'maxlength': 80, 'placeholder': 'Мисалы, «Сийрат»'}) }}
+    {{ textarea('description', 'Кыскача сүрөттөмө (милдеттүү эмес)', form, errors, maxlength=300) }}
+    <div class="btn-row">
+      <button class="btn btn--primary" type="submit">{{ icon('check') }} Сактоо</button>
+      <a class="btn btn--ghost" href="{{ url_for('admin.dashboard') }}">Жокко чыгаруу</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

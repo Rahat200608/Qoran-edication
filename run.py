@@ -1,6 +1,6 @@
-"""Точка входа ECO QUEST.
+"""Точка входа Quran Quest.
 
-Локально: python run.py. На сервере (Render): gunicorn -c gunicorn.conf.py run:app
+Локально: python run.py. На сервере (Railway или Render): gunicorn -c gunicorn.conf.py run:app
 """
 import os
 

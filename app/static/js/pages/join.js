@@ -23,7 +23,7 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const nickname = input.value.trim().replace(/\s+/g, ' ');
   if (nickname.length < 2 || nickname.length > 20) {
-    showError('Никнейм должен содержать от 2 до 20 символов');
+    showError('Атың 2ден 20га чейин тамгадан турушу керек');
     input.focus();
     return;
   }
