@@ -7,8 +7,16 @@ const LAYOUT = [
   ['Я', 'Ч', 'С', 'М', 'И', 'Т', 'Ь', 'Б', 'Ю'],
   ['Ң', 'Ө', 'Ү'], // кыргызские буквы — отдельным заметным рядом
 ];
+// Положение клавиши (event.code) → буква русской/кыргызской раскладки ЙЦУКЕН.
+// Так ребус можно писать с компьютера, даже если включена английская раскладка.
+const CODE_TO_LETTER = {
+  KeyQ: 'Й', KeyW: 'Ц', KeyE: 'У', KeyR: 'К', KeyT: 'Е', KeyY: 'Н', KeyU: 'Г', KeyI: 'Ш', KeyO: 'Щ', KeyP: 'З',
+  BracketLeft: 'Х', BracketRight: 'Ъ', KeyA: 'Ф', KeyS: 'Ы', KeyD: 'В', KeyF: 'А', KeyG: 'П', KeyH: 'Р',
+  KeyJ: 'О', KeyK: 'Л', KeyL: 'Д', Semicolon: 'Ж', Quote: 'Э', KeyZ: 'Я', KeyX: 'Ч', KeyC: 'С', KeyV: 'М',
+  KeyB: 'И', KeyN: 'Т', KeyM: 'Ь', Comma: 'Б', Period: 'Ю', Backquote: 'Ё',
+};
+const CYRILLIC_RE = /^[\p{Script=Cyrillic}]$/u;
 const MAX_LENGTH = 24;
-const LETTER_RE = /^[\p{L}\p{N}]$/u;
 
 export class RebusKeyboard {
   /**
@@ -68,13 +76,28 @@ export class RebusKeyboard {
       if (event.key === 'Enter') this.runAction('submit');
       else if (event.key === 'Backspace') this.runAction('erase');
       else if (event.key === 'Escape' || event.key === 'Delete') this.runAction('clear');
-      else if (LETTER_RE.test(event.key)) this.type(event.key);
-      else handled = false;
+      else {
+        const letter = this.letterFromEvent(event);
+        if (letter) {
+          this.type(letter);
+          event.preventDefault();
+          this.flash(this.findButton(letter));
+        }
+        return;
+      }
       if (handled) {
         event.preventDefault();
         this.flash(this.findButton(event.key));
       }
     });
+  }
+
+  /** Буква с физической клавиатуры: кириллица как есть (в т.ч. кыргызская раскладка), иначе по положению клавиши. */
+  letterFromEvent(event) {
+    if (CYRILLIC_RE.test(event.key)) return event.key;
+    if (CODE_TO_LETTER[event.code]) return CODE_TO_LETTER[event.code];
+    if (/^\d$/.test(event.key)) return event.key;
+    return null;
   }
 
   findButton(key) {

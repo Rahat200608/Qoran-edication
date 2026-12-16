@@ -232,8 +232,39 @@ function showMessage(icon, title, text) {
   showScreen(root, 'message');
 }
 
+// Кыскача эрежелер — бөлмөдөгү оюндун түрүнө жараша (лобби экранында)
+const RULES = {
+  rebus: {
+    title: '🧩 Ребус: кантип ойнойбуз?',
+    items: [
+      'Экранда шифрленген сөз чыгат — аны чечип, жашырылган сөздү тап.',
+      'Жоопту экрандагы баскычтар же компьютердин клавиатурасы менен жаз (Ң, Ө, Ү — экрандагы баскычтар).',
+      '«Жооп берүү» баскычын же Enter бас. Жооп бир гана жолу кабыл алынат.',
+      'Туура жана тез жооп берсең — көбүрөөк упай!',
+    ],
+  },
+  quiz: {
+    title: '✅ Тест: кантип ойнойбуз?',
+    items: [
+      'Суроо жана төрт вариант чыгат: А, Б, В, Г.',
+      'Туура деп ойлогон вариантты бас. Жоопту өзгөртүүгө болбойт.',
+      'Убакыт бүткөндө туура жооп жана түшүндүрмө көрсөтүлөт.',
+      'Туура жана тез жооп берсең — көбүрөөк упай!',
+    ],
+  },
+};
+
+function renderRules(gameType) {
+  const rules = RULES[gameType];
+  $('lobby-rules').hidden = !rules;
+  if (!rules) return;
+  $('lobby-rules-title').textContent = rules.title;
+  $('lobby-rules-list').replaceChildren(...rules.items.map((text) => el('li', { text })));
+}
+
 function applySnapshot(snapshot) {
   state.gameType = snapshot.game_type;
+  renderRules(snapshot.game_type);
   renderPlayers(snapshot.players);
   $('paused').hidden = true;
   switch (snapshot.phase) {

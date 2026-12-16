@@ -52,4 +52,4 @@ def test_open_admin_mode_without_login(database, tmp_path):
     client = open_app.test_client()
     page = client.get("/admin/")
     assert page.status_code == 200 and "Куран: тест" in page.get_data(as_text=True)
-    assert "Чыгуу" not in page.get_data(as_text=True)
+    assert "Чыгуу" in page.get_data(as_text=True)

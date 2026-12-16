@@ -38,12 +38,10 @@
         <a class="site-nav__link {{ 'is-active' if on_history }}" href="{{ url_for('admin.history') }}" {% if on_history %}aria-current="page"{% endif %}>
           {{ icon('history') }}<span class="site-nav__label">Тарых</span>
         </a>
-        {% if not config.ADMIN_LOGIN_DISABLED %}
         <form method="post" action="{{ url_for('auth.logout') }}" class="site-nav__form">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="site-nav__link site-nav__link--quiet" type="submit">{{ icon('logout') }}<span class="site-nav__label">Чыгуу</span></button>
         </form>
-        {% endif %}
       </nav>
       {% endif %}
     </div>

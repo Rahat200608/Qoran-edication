@@ -33,6 +33,10 @@
     <p class="lobby-wait"><span class="wait-dots" aria-hidden="true"><i></i><i></i><i></i></span> Сен оюндасың. Мелдештин башталышын күтөбүз</p>
     <p class="lobby__count">{{ icon('users') }} <span>бөлмөдө <span id="lobby-count">0</span></span></p>
     <ul class="player-chips" id="lobby-players" aria-label="Катышуучулар"></ul>
+    <div class="lobby-rules card" id="lobby-rules" hidden>
+      <h2 class="h3 lobby-rules__title" id="lobby-rules-title"></h2>
+      <ol class="lobby-rules__list" id="lobby-rules-list"></ol>
+    </div>
   </section>
 
   <section class="screen" data-screen="question" hidden>
@@ -64,7 +68,7 @@
           {{ icon('check') }} Жооп берүү
         </button>
       </div>
-      <p class="keyboard__hint">Кадимки клавиатура менен да жазса болот: Enter — жооп берүү, Backspace — өчүрүү.</p>
+      <p class="keyboard__hint">Компьютердин клавиатурасы менен да жазса болот (каалаган тилде): Enter — жооп берүү, Backspace — өчүрүү.</p>
     </div>
 
     <div class="quiz-options" id="quiz-options" role="group" aria-label="Жооптун варианттары" hidden></div>

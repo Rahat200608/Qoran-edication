@@ -330,3 +330,5 @@
 .quiz-preview__opt--correct { color: var(--moss-600); font-weight: 800; }
 .quiz-preview__opt--correct::after { content: " ✓"; }
 .set-hero__topic { margin: 0 0 var(--space-1); font-weight: 900; color: var(--moss); text-transform: uppercase; letter-spacing: .06em; }
+
+.backup-panel__note { display: block; margin-top: 2px; font-size: .9rem; font-weight: 600; color: var(--ink-soft); }
