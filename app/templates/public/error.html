@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "partials/_ui.html" import icon %}
+{% block title %}Ошибка {{ status }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/home.css') }}">{% endblock %}
+{% block main_class %}container page page--center{% endblock %}
+{% block body_class %}page-scene{% endblock %}
+{% block body_attrs %}{% set lake = photo_path('lake') %}{% if lake %}style="--scene-photo: url('{{ url_for('static', filename=lake) }}')"{% endif %}{% endblock %}
+
+{% block content %}
+<section class="join-card text-center reveal-up">
+  <p class="error-code">{{ status }}</p>
+  <h1 class="h2">Что-то пошло не так</h1>
+  <p class="muted">{{ message }}</p>
+  <a class="btn btn--primary" href="{{ url_for('admin.dashboard') if g.admin else url_for('main.index') }}">{{ icon('home') }} {{ 'В панель' if g.admin else 'На главную' }}</a>
+</section>
+{% endblock %}

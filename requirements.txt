@@ -1,0 +1,11 @@
+# Работа сайта
+Flask==3.1.3
+Flask-SocketIO==5.7.2
+simple-websocket==1.1.0
+qrcode==8.2
+python-dotenv==1.2.4
+# Сервер в интернете (Render): PostgreSQL (Neon), изображения (Cloudinary), gunicorn
+psycopg[binary]==3.3.10
+psycopg-pool==3.3.4
+cloudinary==1.48.0
+gunicorn==27.0.1; sys_platform != "win32"

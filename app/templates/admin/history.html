@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% from "partials/_ui.html" import icon, csrf, game_badge %}
+{% block title %}История{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/admin.css') }}">{% endblock %}
+{% block content %}
+{% set mountains_photo = photo_path('mountains') %}
+<section class="banner banner--mountains reveal-up" {% if mountains_photo %}style="--banner-photo: url('{{ url_for('static', filename=mountains_photo) }}')"{% endif %}>
+  <div class="banner__text">
+    <p class="banner__kicker">{{ icon('mountain') }} История</p>
+    <h1>Пройденные маршруты</h1>
+    <p>Завершённые соревнования: победители, итоговый рейтинг и подробные результаты.</p>
+  </div>
+</section>
+
+{% if games %}
+<div class="history-list">
+  {% for game in games %}
+  {% set when = game.finished_at or game.created_at %}
+  <article class="match reveal-up">
+    <header class="match__head">
+      <div class="match__title-wrap">
+        {{ game_badge(game.game_type) }}
+        <h2 class="match__title">{{ game.set_title }}</h2>
+        <p class="match__meta">
+          <span>{{ icon('calendar') }} <time datetime="{{ when.strftime('%Y-%m-%dT%H:%M:%SZ') if when else '' }}" data-local-time>{{ when.strftime('%d.%m.%Y %H:%M') if when else '—' }}</time></span>
+          <span>{{ icon('users') }} {{ game.player_count }} {{ game.player_count|plural('участник', 'участника', 'участников') }}</span>
+          <span>{{ icon('question') }} {{ game.questions }} {{ game.questions|plural('вопрос', 'вопроса', 'вопросов') }}</span>
+        </p>
+      </div>
+      {% if game.top %}
+      <div class="match__winner">
+        <span class="match__winner-label">{{ icon('crown') }} Победитель</span>
+        <span class="match__winner-name"><span aria-hidden="true">{{ game.top[0].avatar }}</span> {{ game.top[0].nickname }}</span>
+        <span class="match__winner-score">{{ game.top[0].total_score }} очков</span>
+      </div>
+      {% endif %}
+    </header>
+
+    {% if game.top %}
+    <div class="match__rating">
+      <h3 class="match__rating-title">Итоговый рейтинг</h3>
+      <ol class="mini-board">
+        {% for row in game.top %}
+        <li class="mini-board__row mini-board__row--{{ row.rank if row.rank <= 3 else 'n' }}">
+          <span class="mini-board__place">{{ row.rank }}</span>
+          <span class="mini-board__name"><span aria-hidden="true">{{ row.avatar }}</span> {{ row.nickname }}</span>
+          <span class="mini-board__correct">{{ row.correct_count }}/{{ game.questions }} верно</span>
+          <span class="mini-board__score">{{ row.total_score }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+    {% else %}
+    <p class="match__empty muted">В этой игре не было участников.</p>
+    {% endif %}
+
+    <footer class="match__actions">
+      <a class="btn btn--primary btn--small" href="{{ url_for('admin.room_results', room_id=game.id) }}">{{ icon('chart') }} Подробные результаты</a>
+      <form method="post" action="{{ url_for('admin.room_delete', room_id=game.id) }}"
+            data-confirm-title="Удалить соревнование?"
+            data-confirm="Будут безвозвратно удалены игра «{{ game.set_title }}» и её результаты:"
+            data-confirm-items='{{ ["участники: " ~ game.player_count, "их ответы и места в рейтинге"]|tojson|forceescape }}'
+            data-confirm-keep="Набор вопросов останется."
+            data-confirm-button="Удалить">
+        {{ csrf() }}
+        <button class="btn btn--ghost btn--small btn--icon" type="submit" aria-label="Удалить соревнование {{ game.set_title }}" title="Удалить">{{ icon('trash') }}</button>
+      </form>
+    </footer>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty">
+  <span class="empty__icon">{{ icon('trophy') }}</span>
+  <h2 class="h3">Завершённых соревнований пока нет</h2>
+  <p>Когда игра закончится, здесь появятся победитель, рейтинг и подробные результаты.</p>
+  <a class="btn btn--primary" href="{{ url_for('admin.dashboard') }}">{{ icon('play') }} К наборам вопросов</a>
+</div>
+{% endif %}
+
+<details class="cleanup card card--flat">
+  <summary class="cleanup__summary">
+    <span class="cleanup__icon">{{ icon('broom') }}</span>
+    <span><strong>Очистка истории</strong><br><span class="muted">Удаление старых результатов. Активные игры, наборы и вопросы не затрагиваются.</span></span>
+    {{ icon('chevron-down', 'cleanup__chevron') }}
+  </summary>
+
+  <div class="cleanup__grid">
+    <form class="cleanup__item" method="post" action="{{ url_for('admin.history_clear_games') }}"
+          data-confirm-title="Очистить историю игр?"
+          data-confirm="Будут безвозвратно удалены:"
+          data-confirm-items='{{ ["завершённые и прерванные игры: " ~ summary.inactive_rooms,
+                                  "участники этих игр: " ~ summary.inactive_players,
+                                  "их ответы и результаты: " ~ summary.inactive_answers]|tojson|forceescape }}'
+          data-confirm-keep="Активные игры, наборы вопросов и администраторы останутся."
+          data-confirm-button="Очистить историю">
+      {{ csrf() }}
+      <h3>Очистить историю игр</h3>
+      <p class="muted">Все завершённые и прерванные игры вместе с участниками и рейтингом.</p>
+      <button class="btn btn--danger btn--small" type="submit" {% if not summary.inactive_rooms %}disabled{% endif %}>Очистить историю игр</button>
+    </form>
+
+    <form class="cleanup__item" method="post" action="{{ url_for('admin.history_clear_stats') }}"
+          data-confirm-title="Очистить статистику участников?"
+          data-confirm="Будут безвозвратно удалены:"
+          data-confirm-items='{{ ["участники завершённых игр: " ~ summary.inactive_players,
+                                  "их ответы, очки и места: " ~ summary.inactive_answers]|tojson|forceescape }}'
+          data-confirm-keep="Записи о проведённых играх, активные игры и вопросы останутся."
+          data-confirm-button="Очистить статистику">
+      {{ csrf() }}
+      <h3>Очистить статистику участников</h3>
+      <p class="muted">Участники и ответы удаляются, записи об играх остаются.</p>
+      <button class="btn btn--danger btn--small" type="submit" {% if not summary.inactive_players %}disabled{% endif %}>Очистить статистику</button>
+    </form>
+
+    <form class="cleanup__item" method="post" action="{{ url_for('admin.history_delete_old') }}"
+          data-confirm-title="Удалить старые игры?"
+          data-confirm="Будут безвозвратно удалены завершённые и прерванные игры старше выбранного срока:"
+          data-confirm-items-from="days"
+          data-confirm-keep="Более новые и активные игры, вопросы и администраторы останутся."
+          data-confirm-button="Удалить старые">
+      {{ csrf() }}
+      <h3>Удалить старые записи</h3>
+      <label class="visually-hidden" for="days">Старше чем</label>
+      <select class="select" id="days" name="days">
+        {% for d in days_choices %}
+        <option value="{{ d }}" data-summary="игр старше {{ d }} дн.: {{ summary.old_by_days[d|string] }}" {% if d == 30 %}selected{% endif %}>
+          Старше {{ d }} дней ({{ summary.old_by_days[d|string] }})
+        </option>
+        {% endfor %}
+      </select>
+      <button class="btn btn--danger btn--small" type="submit">Удалить старые записи</button>
+    </form>
+
+    <form class="cleanup__item cleanup__item--danger" method="post" action="{{ url_for('admin.history_full_cleanup') }}"
+          data-confirm-title="Полная очистка данных"
+          data-confirm="Будут безвозвратно удалены:"
+          data-confirm-items='{{ ["все завершённые и прерванные игры: " ~ summary.inactive_rooms,
+                                  "все их участники и ответы: " ~ summary.inactive_players ~ " / " ~ summary.inactive_answers,
+                                  "загруженные изображения, не привязанные к вопросам: " ~ summary.orphan_images]|tojson|forceescape }}'
+          data-confirm-keep="Администраторы, настройки, наборы вопросов (и их изображения) и активные игры сохранятся."
+          data-confirm-button="Удалить всё">
+      {{ csrf() }}
+      <h3>Полная очистка данных</h3>
+      <label class="field__hint" for="confirm_word">Для подтверждения введите «{{ confirm_word }}»</label>
+      <input class="input" id="confirm_word" name="confirm_word" autocomplete="off" required pattern="{{ confirm_word }}" placeholder="{{ confirm_word }}">
+      <button class="btn btn--danger-solid btn--small" type="submit">Полная очистка</button>
+    </form>
+  </div>
+</details>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/pages/admin.js') }}"></script>{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "partials/_ui.html" import icon %}
+{% block title %}Исследуй. Узнавай. Сохраняй.{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/home.css') }}">{% endblock %}
+{% block body_class %}page-home{% endblock %}
+{% block header %}{# на главной логотип и название — крупно в первом экране #}{% endblock %}
+{% block main_class %}home{% endblock %}
+{% block content %}
+{% set hero_photo = photo_path('hero') %}
+<section class="eco-hero" {% if hero_photo %}style="--hero-photo: url('{{ url_for('static', filename=hero_photo) }}')"{% endif %} aria-labelledby="hero-title">
+  <div class="container eco-hero__inner">
+    <div class="eco-hero__brand">
+      <img class="eco-hero__logo" src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="64" height="64">
+      <p class="eco-hero__name">ECO QUEST</p>
+    </div>
+    <h1 class="eco-hero__slogan" id="hero-title">
+      <span>Исследуй.</span>
+      <span>Узнавай.</span>
+      <span>Сохраняй.</span>
+    </h1>
+    <p class="eco-hero__lead">Интерактивные экологические соревнования для участников конференции.
+      Ведущий выводит на экран QR-код, участники отвечают со своих телефонов, а рейтинг обновляется после каждого вопроса.</p>
+    <div class="eco-hero__actions">
+      <form class="pin-form" method="get" action="{{ url_for('main.join') }}">
+        <label class="visually-hidden" for="hero-pin">PIN игры</label>
+        <input class="pin-form__input" id="hero-pin" name="pin" inputmode="numeric" autocomplete="off"
+               maxlength="7" placeholder="PIN игры" required>
+        <button class="btn btn--accent btn--large" type="submit">{{ icon('leaf') }} Присоединиться к игре</button>
+      </form>
+      <a class="btn btn--light btn--large" href="{{ url_for('auth.login') }}">{{ icon('lock') }} Вход для администратора</a>
+    </div>
+  </div>
+</section>
+
+<section class="container home-games" aria-labelledby="games-title">
+  <h2 class="home-section-title" id="games-title">Две игры — одна экспедиция</h2>
+  <div class="home-games__grid">
+    <article class="game-tile game-tile--rebus">
+      <img class="game-tile__art" src="{{ url_for('static', filename='img/photos/rebus.jpg') }}" alt="Молодые зелёные листья на солнце" width="1200" height="800" loading="lazy">
+      <div class="game-tile__body">
+        <h3>Эко-ребусы</h3>
+        <p>Зашифрованные слова о природе, климате и биоразнообразии. Ответ набирается на экранной клавиатуре; быстрый верный ответ приносит больше очков.</p>
+      </div>
+    </article>
+    <article class="game-tile game-tile--truth">
+      <img class="game-tile__art" src="{{ url_for('static', filename='img/photos/truth.jpg') }}" alt="Пластиковые бутылки, запутавшиеся в рыболовной сети на берегу" width="1200" height="800" loading="lazy">
+      <div class="game-tile__body">
+        <h3>Правда или ложь</h3>
+        <p>Утверждения об экологии, загрязнении и возобновляемой энергетике. Решение — одним касанием, после ответа — короткое объяснение.</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<footer class="home-footer">
+  <div class="container home-footer__inner">
+    <span class="home-footer__brand"><img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="28" height="28"> ECO QUEST</span>
+    <span>Исследуй. Узнавай. Сохраняй.</span>
+  </div>
+</footer>
+{% endblock %}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <!-- ECO QUEST: лист, жилка которого — тропа к солнцу -->
+  <rect x="1" y="1" width="46" height="46" rx="15" fill="#173D2B"/>
+  <path d="M12 36c0-14 9-23 25-25 1 16-8 25-22 25h-3Z" fill="#398653"/>
+  <path d="M12 36c4-3 7-5 9-8s4-6 9-9" stroke="#B8DDA0" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 4.2"/>
+  <circle cx="34" cy="14" r="4.2" fill="#E9B957"/>
+</svg>

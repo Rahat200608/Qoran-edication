@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "partials/_ui.html" import icon, csrf %}
+{% block title %}Панель{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/admin.css') }}">{% endblock %}
+{% block content %}
+{% set forest_photo = photo_path('forest') %}
+<section class="banner banner--forest reveal-up" {% if forest_photo %}style="--banner-photo: url('{{ url_for('static', filename=forest_photo) }}')"{% endif %}>
+  <div class="banner__text">
+    <p class="banner__kicker">{{ icon('compass') }} Панель ведущего</p>
+    <h1>Здравствуйте, {{ g.admin.username }}</h1>
+    <p>Выберите игру и набор вопросов. После запуска участники подключатся по QR-коду или PIN.</p>
+  </div>
+</section>
+
+{% for room in active_rooms %}
+<a class="live-game" href="{{ url_for('admin.room_host', room_id=room.id) }}">
+  <span class="live-game__pulse" aria-hidden="true"></span>
+  <span class="live-game__text">
+    <strong>{{ 'Идёт игра' if room.status == 'running' else 'Ждём участников' }}</strong>
+    <span>{{ room.set_title }}, PIN <span class="live-game__pin">{{ room.pin }}</span></span>
+  </span>
+  <span class="live-game__cta">Вернуться к игре</span>
+</a>
+{% endfor %}
+
+<div class="expeditions">
+  {% for game_type, art, about in [
+      ('rebus', 'photos/rebus.jpg', 'Участники разгадывают зашифрованное слово о природе и набирают ответ на экранной клавиатуре.'),
+      ('truth_or_lie', 'photos/truth.jpg', 'Участники решают, верно ли утверждение об экологии, и сразу узнают объяснение.')] %}
+  {% set group = sets|selectattr('game_type', 'equalto', game_type)|list %}
+  <section class="expedition expedition--{{ game_type }}" aria-labelledby="exp-{{ game_type }}">
+    <div class="expedition__cover">
+      <img src="{{ url_for('static', filename='img/' ~ art) }}" alt="" width="1200" height="800" loading="lazy">
+    </div>
+    <div class="expedition__body">
+      <div class="expedition__head">
+        <h2 id="exp-{{ game_type }}">{{ GAME_TYPES[game_type] }}</h2>
+        <span class="expedition__count">{{ group|length }} {{ group|length|plural('набор', 'набора', 'наборов') }}</span>
+      </div>
+      <p class="expedition__about">{{ about }}</p>
+
+      {% if group %}
+      <ul class="set-list">
+        {% for s in group %}
+        <li class="set-row">
+          <div class="set-row__info">
+            <a class="set-row__title" href="{{ url_for('admin.set_detail', set_id=s.id) }}">{{ s.title }}</a>
+            <span class="set-row__meta">{{ icon('question') }} {{ s.question_count }} {{ s.question_count|plural('вопрос', 'вопроса', 'вопросов') }}</span>
+          </div>
+          <div class="set-row__actions">
+            <a class="btn btn--ghost btn--small" href="{{ url_for('admin.set_detail', set_id=s.id) }}">{{ icon('edit') }} Вопросы</a>
+            <form method="post" action="{{ url_for('admin.room_create') }}">
+              {{ csrf() }}<input type="hidden" name="set_id" value="{{ s.id }}">
+              <button class="btn btn--primary btn--small" type="submit" {% if not s.question_count %}disabled title="Сначала добавьте вопросы"{% endif %}>{{ icon('play') }} Запустить игру</button>
+            </form>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="expedition__empty">{{ icon('sprout') }} Наборов пока нет — создайте первый.</p>
+      {% endif %}
+
+      <a class="btn btn--secondary expedition__new" href="{{ url_for('admin.set_new', type=game_type) }}">{{ icon('plus') }} Новый набор</a>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+
+<section class="backup-panel" aria-labelledby="backup-title">
+  <div class="backup-panel__text">
+    <h2 class="h3" id="backup-title">{{ icon('lock') }} Резервная копия</h2>
+    <p>Все наборы, вопросы, изображения и итоги игр в одном ZIP-файле. Сохраняйте копию на компьютер
+      перед конференцией и после неё. Файл содержит данные входа ведущего — не пересылайте его посторонним.</p>
+  </div>
+  <a class="btn btn--secondary" href="{{ url_for('admin.backup_download') }}" download>{{ icon('download') }} Скачать резервную копию</a>
+</section>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/pages/admin.js') }}"></script>{% endblock %}

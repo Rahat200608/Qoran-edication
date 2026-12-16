@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "partials/_ui.html" import icon %}
+{% block title %}Вход для администратора{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/home.css') }}">{% endblock %}
+{% block main_class %}container page page--center{% endblock %}
+{% block body_class %}page-scene{% endblock %}
+{% block body_attrs %}{% set lake = photo_path('lake') %}{% if lake %}style="--scene-photo: url('{{ url_for('static', filename=lake) }}')"{% endif %}{% endblock %}
+
+{% block content %}
+<section class="join-card reveal-up">
+  <span class="join-card__icon">{{ icon('lock', 'icon--lg') }}</span>
+  <h1 class="h2">Вход для администратора</h1>
+  <p class="muted">Наборы вопросов, проведение игр и история соревнований ECO QUEST.</p>
+  {% if error %}<p class="flash flash--error" role="alert">{{ error }}</p>{% endif %}
+  <form class="form" method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label class="field__label" for="username">Логин</label>
+      <input class="input" id="username" name="username" value="{{ username }}" autocomplete="username" required maxlength="40" autofocus>
+    </div>
+    <div class="field">
+      <label class="field__label" for="password">Пароль</label>
+      <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn btn--primary btn--large btn--block" type="submit">Войти</button>
+  </form>
+</section>
+{% endblock %}

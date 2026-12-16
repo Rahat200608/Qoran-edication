@@ -1,0 +1,6 @@
+# Для разработки и тестов (на сервер не устанавливается)
+-r requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+# встроенный PostgreSQL для тестов: ECOQUEST_TEST_DB=postgres pytest
+pgserver==0.1.4

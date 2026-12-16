@@ -1,0 +1,140 @@
+/* ==========================================================
+   Главная, вход в игру, вход администратора, ошибки
+   ========================================================== */
+
+/* ---------- Первый экран: пейзаж + слоган ---------- */
+.page-home { background: var(--forest-900); }
+.home { flex: 1; }
+.home > .flash-list { position: relative; z-index: 2; max-width: var(--container); margin: 90px auto 0; padding-inline: var(--space-4); }
+
+.eco-hero {
+  --hero-photo: none;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 100svh;
+  padding-block: 110px var(--space-16);
+  color: var(--parchment);
+  background-color: var(--forest);
+  background-image:
+    linear-gradient(100deg, rgb(15 42 29 / .72) 0%, rgb(15 42 29 / .5) 34%, rgb(15 42 29 / .08) 64%, transparent 100%),
+    linear-gradient(180deg, rgb(15 42 29 / .25) 0%, transparent 20%, transparent 78%, rgb(15 42 29 / .7) 100%),
+    var(--hero-photo);
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+}
+.eco-hero__inner { position: relative; z-index: 1; text-shadow: 0 1px 18px rgb(10 30 20 / .45); }
+.eco-hero__brand { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-6); }
+.eco-hero__logo { width: 56px; height: 56px; border-radius: 18px; box-shadow: 0 0 0 1px rgb(184 221 160 / .3), 0 12px 30px rgb(0 0 0 / .3); }
+.eco-hero__name { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; letter-spacing: .08em; color: var(--sprout); }
+
+.eco-hero__slogan {
+  display: grid;
+  margin: 0 0 var(--space-6);
+  font-size: clamp(2.6rem, 7vw + .5rem, 6rem);
+  line-height: .98;
+  letter-spacing: -.03em;
+  color: var(--parchment);
+}
+.eco-hero__slogan span { display: block; animation: slogan-in .8s var(--ease) both; }
+.eco-hero__slogan span:nth-child(2) { animation-delay: .18s; color: var(--sprout); }
+.eco-hero__slogan span:nth-child(3) { animation-delay: .36s; color: var(--amber); }
+@keyframes slogan-in { from { opacity: 0; transform: translateY(24px); filter: blur(6px); } }
+
+.eco-hero__lead { max-width: 34rem; margin-bottom: var(--space-8); font-size: 1.12rem; color: rgb(244 241 230 / .86); }
+.eco-hero__actions { display: grid; gap: var(--space-3); max-width: 560px; }
+
+.pin-form {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: 30px;
+  background: rgb(244 241 230 / .12);
+  border: 1px solid rgb(244 241 230 / .25);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.pin-form__input {
+  min-height: 56px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 253 247 / .95);
+  color: var(--forest);
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: .2em;
+  text-align: center;
+}
+.pin-form__input::placeholder { font-family: var(--font); font-size: 1rem; font-weight: 600; letter-spacing: 0; color: var(--ink-faint); }
+.pin-form__input:focus { outline: none; box-shadow: 0 0 0 4px rgb(233 185 87 / .5); }
+
+/* ---------- Игры ---------- */
+.home-games { padding-block: var(--space-16) 0; }
+.home-section-title { margin-bottom: var(--space-8); font-size: clamp(1.5rem, 1.6vw + 1rem, 2.2rem); color: var(--parchment); }
+.home-games__grid { display: grid; gap: var(--space-6); }
+.game-tile { display: grid; overflow: hidden; border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); }
+.game-tile__art { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.game-tile__body { padding: var(--space-6) var(--space-6) var(--space-8); }
+.game-tile__body h3 { font-size: 1.45rem; margin-bottom: var(--space-2); }
+.game-tile__body p { margin: 0; max-width: 34rem; }
+.game-tile--rebus { background: var(--forest-700); color: rgb(244 241 230 / .85); border: 1px solid rgb(184 221 160 / .15); }
+.game-tile--rebus h3 { color: var(--amber); }
+.game-tile--truth { background: var(--parchment); color: var(--ink-soft); }
+.game-tile--truth h3 { color: var(--forest); }
+
+.home-footer { margin-top: var(--space-16); padding-block: var(--space-6); border-top: 1px solid rgb(184 221 160 / .14); color: rgb(244 241 230 / .6); font-size: .92rem; }
+.home-footer__inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); }
+.home-footer__brand { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--parchment); font-family: var(--font-display); font-weight: 700; }
+.home-footer__brand img { border-radius: 9px; }
+
+/* ---------- Сцена для входа: озеро/лес, карточка поверх ---------- */
+.page-scene {
+  --scene-photo: none;
+  background-color: var(--forest);
+  background-image:
+    linear-gradient(180deg, rgb(15 42 29 / .35), rgb(15 42 29 / .75)),
+    var(--scene-photo);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+.page--center { display: grid; place-items: center; align-content: center; }
+
+.join-card {
+  width: min(100%, 460px);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-6);
+  border-radius: var(--radius-xl);
+  background: rgb(255 253 247 / .96);
+  border: 1px solid rgb(255 255 255 / .6);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+.join-card h1 { margin: 0; }
+.join-card p { margin: 0; }
+.join-card .form { width: 100%; margin-top: var(--space-3); text-align: left; }
+.join-card__icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--sprout-50); color: var(--moss); }
+.join-card__title { overflow-wrap: anywhere; }
+
+.steps { display: flex; gap: var(--space-2); list-style: none; margin: 0 0 var(--space-3); padding: 0; }
+.steps__item { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); border-radius: 999px; background: var(--surface-2); color: var(--ink-faint); font-size: .85rem; font-weight: 600; }
+.steps__item span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--line); color: var(--ink-soft); font-size: .78rem; }
+.steps__item.is-current { background: var(--sprout-50); color: var(--moss-600); }
+.steps__item.is-current span { background: var(--moss); color: #fff; }
+.steps__item.is-done span { background: var(--amber); color: var(--forest); }
+
+@media (min-width: 600px) {
+  .pin-form { grid-template-columns: 1fr auto; border-radius: 999px; }
+  .eco-hero__actions { justify-items: start; }
+  .join-card { padding: var(--space-10) var(--space-8); }
+}
+@media (min-width: 900px) {
+  .home-games__grid { grid-template-columns: 1.15fr 1fr; align-items: start; }
+  .game-tile--truth { margin-top: var(--space-12); }
+}

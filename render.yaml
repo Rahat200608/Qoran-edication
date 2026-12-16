@@ -1,0 +1,33 @@
+# Описание сайта для Render (Blueprint). Секреты здесь не хранятся:
+# значения с sync: false вводятся вручную в панели Render (Environment).
+services:
+  - type: web
+    name: ecoquest
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -c gunicorn.conf.py run:app
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.9
+      - key: FLASK_CONFIG
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      # первый ведущий: нужен, только если база пустая (без переноса данных с компьютера)
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # максимум участников в одной игре; потоки gunicorn = этот лимит + 50 (см. gunicorn.conf.py)
+      - key: MAX_PLAYERS_PER_ROOM
+        value: "100"

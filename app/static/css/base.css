@@ -1,0 +1,174 @@
+/* ==========================================================
+   ECO QUEST — дизайн-система: природная палитра, типографика, фон
+   ========================================================== */
+:root {
+  /* Палитра бренда */
+  --forest: #173d2b;
+  --forest-900: #0f2a1d;
+  --forest-700: #1f4a35;
+  --moss: #398653;
+  --moss-600: #2e6f44;
+  --sprout: #b8dda0;
+  --sprout-50: #eaf4e1;
+  --parchment: #f4f1e6;
+  --parchment-2: #ebe6d3;
+  --amber: #e9b957;
+  --amber-600: #b98a26;
+  --amber-50: #fbf2da;
+  --berry: #b8432f;
+  --berry-600: #9a3423;
+  --berry-50: #f6e3dd;
+  --water: #3c86b8;
+  --water-50: #e3eff7;
+  --earth: #8a6a44;
+  --earth-50: #f3ece2;
+  --neutral: #f6f5f1;
+
+  --ink: #15281d;
+  --ink-soft: #4b5d51;
+  --ink-faint: #7b897e;
+  --line: #e3e0d6;
+  --surface: #ffffff;
+  --surface-2: #f7f6f2;
+
+  /* Семантические имена (используются во всех стилях проекта) */
+  --color-primary: var(--moss);
+  --color-primary-dark: var(--moss-600);
+  --color-primary-soft: var(--sprout-50);
+  --color-accent: var(--amber);
+  --color-success: var(--moss);
+  --color-success-soft: var(--sprout-50);
+  --color-danger: var(--berry);
+  --color-danger-soft: var(--berry-50);
+  --color-bg: var(--parchment);
+  --color-surface: var(--surface);
+  --color-text: var(--ink);
+  --color-muted: var(--ink-soft);
+  --color-border: var(--line);
+  --truth: var(--moss);
+  --lie: var(--berry);
+
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+
+  /* Скругления по иерархии: крупные поверхности мягче, мелкие элементы строже */
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 30px;
+  --shadow-sm: 0 1px 2px rgb(23 61 43 / .07);
+  --shadow: 0 1px 2px rgb(23 61 43 / .06), 0 10px 28px -10px rgb(23 61 43 / .18);
+  --shadow-lg: 0 2px 6px rgb(23 61 43 / .08), 0 28px 56px -18px rgb(23 61 43 / .35);
+  --ring: 0 0 0 4px rgb(57 134 83 / .22);
+
+  --font: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: "Montserrat Alternates", "Onest", system-ui, sans-serif;
+  /* буквы в игре должны читаться однозначно: без альтернативных начертаний кириллицы */
+  --font-game: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --container: 1180px;
+  --tap: 44px;
+  --ease: cubic-bezier(.22, .8, .24, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ink);
+  /* внутренние страницы: светлый нейтральный фон без декоративных узоров */
+  background-color: var(--neutral);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+img, svg { max-width: 100%; display: block; }
+
+h1, h2, h3 {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.015em;
+  color: var(--forest);
+}
+h1, .h1 { font-size: clamp(1.7rem, 2.2vw + 1rem, 2.5rem); }
+h2, .h2 { font-size: clamp(1.3rem, 1.1vw + 1rem, 1.75rem); }
+h3, .h3 { font-size: 1.12rem; }
+p { margin: 0 0 var(--space-4); }
+
+a { color: var(--moss-600); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+a:hover { color: var(--forest); }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; border-radius: 6px; }
+
+::selection { background: var(--sprout); color: var(--forest); }
+
+.container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+}
+
+.page { flex: 1; padding-block: var(--space-6) var(--space-16); }
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: var(--space-2);
+  background: var(--surface);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  z-index: 100;
+}
+.skip-link:focus { left: var(--space-2); }
+
+.icon { width: 1.2em; height: 1.2em; flex: none; display: inline-block; vertical-align: -.22em; }
+.icon--lg { width: 1.6em; height: 1.6em; }
+
+.visually-hidden {
+  position: absolute !important; /* утилита: должна перекрывать любые стили */
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.muted { color: var(--ink-soft); }
+.text-center { text-align: center; }
+.mono { font-family: var(--font-mono); }
+[hidden] { display: none !important; } /* утилита: скрытие поверх display компонентов */
+
+@media (min-width: 768px) {
+  .container { padding-inline: var(--space-8); }
+  .page { padding-block: var(--space-10) var(--space-20); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

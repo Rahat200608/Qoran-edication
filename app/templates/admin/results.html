@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "partials/_ui.html" import icon, csrf, game_badge %}
+{% block title %}Результаты: {{ room.set_title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/admin.css') }}">{% endblock %}
+{% block content %}
+{% set when = room.finished_at or room.created_at %}
+<a class="back-link" href="{{ url_for('admin.history') }}">{{ icon('arrow-left') }} История</a>
+<div class="page-head">
+  <div>
+    {{ game_badge(room.game_type) }}
+    <h1>{{ room.set_title }}</h1>
+    <p class="match__meta">
+      <span>{{ icon('calendar') }} <time datetime="{{ when.strftime('%Y-%m-%dT%H:%M:%SZ') if when else '' }}" data-local-time>{{ when.strftime('%d.%m.%Y %H:%M') if when else '—' }}</time></span>
+      <span>{{ icon('users') }} {{ leaderboard|length }} {{ leaderboard|length|plural('участник', 'участника', 'участников') }}</span>
+      <span>{{ icon('question') }} {{ asked }} {{ asked|plural('вопрос', 'вопроса', 'вопросов') }}</span>
+      <span class="mono">PIN {{ room.pin }}</span>
+      {% if room.status != 'finished' %}<span class="badge badge--{{ room.status }}">{{ ROOM_STATUSES[room.status] }}</span>{% endif %}
+    </p>
+  </div>
+  <div class="btn-row">
+    {% if room.status in ('lobby', 'running') %}
+      <a class="btn btn--accent" href="{{ url_for('admin.room_host', room_id=room.id) }}">{{ icon('play') }} Вернуться к игре</a>
+    {% endif %}
+    <a class="btn btn--secondary" href="{{ url_for('admin.room_results_csv', room_id=room.id) }}" download>{{ icon('download') }} CSV</a>
+    <form method="post" action="{{ url_for('admin.room_create') }}">
+      {{ csrf() }}<input type="hidden" name="set_id" value="{{ room.set_id }}">
+      <button class="btn btn--primary" type="submit">{{ icon('repeat') }} Сыграть ещё раз</button>
+    </form>
+  </div>
+</div>
+
+{% if leaderboard %}
+<section class="podium-card" aria-labelledby="podium-title">
+  <h2 class="visually-hidden" id="podium-title">Топ-3</h2>
+  <ol class="r-podium">
+    {% for row in leaderboard[:3] %}
+    <li class="r-podium__place r-podium__place--{{ loop.index }}">
+      {% if loop.index == 1 %}<span class="r-podium__crown">{{ icon('crown') }}</span>{% endif %}
+      <span class="r-podium__avatar" aria-hidden="true">{{ row.avatar }}</span>
+      <span class="r-podium__name">{{ row.nickname }}</span>
+      <span class="r-podium__score">{{ row.total_score }} очков</span>
+      <span class="r-podium__block">{{ row.rank }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section aria-labelledby="table-title" class="results-section">
+  <h2 class="h3" id="table-title">Итоговый рейтинг</h2>
+  <div class="table-wrap card">
+    <table class="table">
+      <thead><tr><th>Место</th><th>Участник</th><th>Верно</th><th>Очки</th><th>Время ответов</th></tr></thead>
+      <tbody>
+      {% for row in leaderboard %}
+        <tr>
+          <td><span class="place place--{{ row.rank if row.rank <= 3 else 'n' }}">{{ row.rank }}</span></td>
+          <td><strong>{{ row.avatar }} {{ row.nickname }}</strong></td>
+          <td>{{ row.correct_count }} / {{ asked }}</td>
+          <td><strong>{{ row.total_score }}</strong></td>
+          <td class="muted">{{ '%.1f'|format(row.total_time_ms / 1000) }} с</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<div class="card empty">
+  <span class="empty__icon">{{ icon('users') }}</span>
+  <h2 class="h3">В этой игре не было участников</h2>
+</div>
+{% endif %}
+
+<section aria-labelledby="questions-title" class="results-section">
+  <h2 class="h3" id="questions-title">Статистика по вопросам</h2>
+  <div class="table-wrap card">
+    <table class="table">
+      <thead><tr><th>№</th><th>Вопрос</th><th>Ответ</th><th>Ответили</th><th>Верно</th><th>Среднее время</th></tr></thead>
+      <tbody>
+      {% for q in stats %}
+        {% set share = (100 * q.correct / q.answered)|round|int if q.answered else 0 %}
+        <tr>
+          <td>{{ q.position }}</td>
+          <td class="{{ 'mono' if room.game_type == 'rebus' else '' }}">{{ q.prompt }}</td>
+          <td>{% if room.game_type == 'rebus' %}<strong>{{ q.correct_answer }}</strong>{% else %}<span class="badge {{ 'badge--running' if q.correct_bool else 'badge--aborted' }}">{{ 'Правда' if q.correct_bool else 'Ложь' }}</span>{% endif %}</td>
+          {% if q.position > asked %}
+          <td colspan="3" class="muted">не задавался</td>
+          {% else %}
+          <td>{{ q.answered }}</td>
+          <td>
+            <div class="mini-bar" role="img" aria-label="{{ share }}% верно"><span class="mini-bar__fill mini-bar__fill--{{ (share // 10) * 10 }}"></span></div>
+            {{ q.correct }} ({{ share }}%)
+          </td>
+          <td class="muted">{{ '%.1f'|format(q.avg_time_ms / 1000) }} с</td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/pages/admin.js') }}"></script>{% endblock %}

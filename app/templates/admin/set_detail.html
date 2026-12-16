@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "partials/_ui.html" import icon, csrf, game_badge %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/admin.css') }}">{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.dashboard') }}">{{ icon('arrow-left') }} Панель</a>
+
+<section class="set-hero set-hero--{{ item.game_type }}">
+  <div class="set-hero__text">
+    {{ game_badge(item.game_type) }}
+    <h1>{{ item.title }}</h1>
+    {% if item.description %}<p class="muted">{{ item.description }}</p>{% endif %}
+    <p class="set-hero__count">{{ icon('question') }} {{ questions|length }} {{ questions|length|plural('вопрос', 'вопроса', 'вопросов') }}</p>
+  </div>
+  <div class="set-hero__actions">
+    <form method="post" action="{{ url_for('admin.room_create') }}">
+      {{ csrf() }}<input type="hidden" name="set_id" value="{{ item.id }}">
+      <button class="btn btn--primary btn--large" type="submit" {% if not questions %}disabled title="Сначала добавьте вопросы"{% endif %}>{{ icon('play') }} Запустить игру</button>
+    </form>
+    <div class="btn-row">
+      <a class="btn btn--secondary btn--small" href="{{ url_for('admin.set_edit', set_id=item.id) }}">{{ icon('edit') }} Настройки</a>
+      <form method="post" action="{{ url_for('admin.set_delete', set_id=item.id) }}"
+            data-confirm-title="Удалить набор «{{ item.title }}»?"
+            data-confirm="Будут безвозвратно удалены:"
+            data-confirm-items='{{ ["вопросы набора: " ~ questions|length, "их изображения", "результаты игр по этому набору"]|tojson|forceescape }}'
+            data-confirm-button="Удалить набор">
+        {{ csrf() }}<button class="btn btn--danger btn--small" type="submit">{{ icon('trash') }} Удалить</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<div class="set-layout">
+  <section aria-labelledby="questions-title">
+    <div class="section-head"><h2 class="h3" id="questions-title">Вопросы</h2></div>
+    {% if questions %}
+    <ol class="question-list">
+      {% for q in questions %}
+      <li class="question-item reveal-up">
+        <span class="question-item__num">{{ q.position }}</span>
+        {% if q.image_url %}<img class="question-item__thumb" src="{{ q.image_url }}" alt="" loading="lazy">{% endif %}
+        <div class="question-item__body">
+          <p class="question-item__prompt {% if item.game_type == 'rebus' %}question-item__prompt--rebus{% endif %}">{{ q.prompt }}</p>
+          <p class="question-item__answer">
+            {% if item.game_type == 'rebus' %}
+              Ответ: <strong>{{ q.correct_answer }}</strong>{% if q.accepted_answers %} <span class="muted">· также {{ q.accepted_answers.replace('|', ', ') }}</span>{% endif %}
+            {% else %}
+              <span class="badge {{ 'badge--running' if q.correct_bool else 'badge--aborted' }}">{{ icon('check' if q.correct_bool else 'x') }}{{ 'Правда' if q.correct_bool else 'Ложь' }}</span>
+            {% endif %}
+            <span class="muted">{{ icon('clock') }} {{ q.time_limit }} с</span>
+          </p>
+        </div>
+        <div class="question-item__actions">
+          <form method="post" action="{{ url_for('admin.question_move', question_id=q.id) }}">{{ csrf() }}<input type="hidden" name="direction" value="up"><button class="btn btn--ghost btn--small btn--icon" type="submit" aria-label="Переместить вверх" title="Выше" {% if loop.first %}disabled{% endif %}>↑</button></form>
+          <form method="post" action="{{ url_for('admin.question_move', question_id=q.id) }}">{{ csrf() }}<input type="hidden" name="direction" value="down"><button class="btn btn--ghost btn--small btn--icon" type="submit" aria-label="Переместить вниз" title="Ниже" {% if loop.last %}disabled{% endif %}>↓</button></form>
+          <a class="btn btn--ghost btn--small btn--icon" href="{{ url_for('admin.question_edit', question_id=q.id) }}" aria-label="Изменить вопрос {{ q.position }}" title="Изменить">{{ icon('edit') }}</a>
+          <form method="post" action="{{ url_for('admin.question_delete', question_id=q.id) }}"
+                data-confirm-title="Удалить вопрос №{{ q.position }}?" data-confirm="Вопрос и его изображение будут удалены." data-confirm-button="Удалить вопрос">
+            {{ csrf() }}<button class="btn btn--ghost btn--small btn--icon" type="submit" aria-label="Удалить вопрос {{ q.position }}" title="Удалить">{{ icon('trash') }}</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <div class="card empty">
+      <span class="empty__icon">{{ icon('question') }}</span>
+      <h3>В наборе пока нет вопросов</h3>
+      <p>Добавьте первый вопрос в форме — и можно запускать игру.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card add-card" id="add-question" aria-labelledby="add-title">
+    <h2 class="h3" id="add-title">{{ icon('plus') }} Добавить вопрос</h2>
+    <form class="form" method="post" action="{{ url_for('admin.question_create', set_id=item.id) }}"
+          enctype="multipart/form-data" novalidate>
+      {{ csrf() }}
+      {% set current_image = None %}
+      {% include "admin/_question_fields.html" %}
+      <button class="btn btn--primary btn--block" type="submit">{{ icon('plus') }} Добавить вопрос</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/pages/admin.js') }}"></script>{% endblock %}

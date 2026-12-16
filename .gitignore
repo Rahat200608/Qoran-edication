@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+instance/
+.env
+.pytest_cache/
+.coverage
+htmlcov/
+backups/
+*.zip
+.claude/settings.local.json
+# стенд нагрузочного теста: временные файлы
+docs/load-test/tools/venv/
+docs/load-test/tools/pgdata*/
+docs/load-test/tools/uri.txt
+docs/load-test/tools/*.pid
+docs/load-test/tools/*.server.log
+docs/load-test/tools/*.json
+docs/load-test/tools/before/

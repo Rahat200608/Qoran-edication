@@ -1,0 +1,23 @@
+"""Маршруты: регистрация Blueprints и общих переменных шаблонов."""
+from flask import Flask
+
+
+def register_blueprints(app: Flask) -> None:
+    """Подключает Blueprints приложения."""
+    from .. import auth
+    from ..helpers import photo_path, plural
+    from ..management import GAME_TYPE_LABELS
+    from . import admin, public
+
+    app.before_request(auth.load_current_admin)
+    app.jinja_env.globals["GAME_TYPES"] = GAME_TYPE_LABELS
+    app.jinja_env.filters["plural"] = plural
+    app.jinja_env.globals["photo_path"] = photo_path
+    app.jinja_env.globals["ROOM_STATUSES"] = {
+        "lobby": "Ожидание", "running": "Идёт игра", "finished": "Завершена", "aborted": "Прервана",
+    }
+
+    app.register_blueprint(public.main_bp)
+    app.register_blueprint(auth.bp)
+    app.register_blueprint(admin.bp)
+    app.register_blueprint(public.api_bp)

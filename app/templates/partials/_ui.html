@@ -1,0 +1,34 @@
+{# Общие макросы интерфейса: иконки, поля форм, CSRF. Значения экранируются Jinja2 автоматически. #}
+{% macro icon(name, cls='') -%}
+<svg class="icon {{ cls }}" aria-hidden="true" focusable="false"><use href="{{ url_for('static', filename='img/icons.svg') }}#i-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+
+{% macro field(name, label, form, errors, type="text", hint=None, required=False, attrs={}) -%}
+<div class="field">
+  <label class="field__label" for="f-{{ name }}">{{ label }}</label>
+  <input class="input" id="f-{{ name }}" name="{{ name }}" type="{{ type }}"
+         value="{{ form.get(name) if form.get(name) is not none else '' }}"
+         {% if required %}required{% endif %}
+         {% for k, v in attrs.items() %} {{ k }}="{{ v }}"{% endfor %}
+         {% if errors.get(name) %}aria-invalid="true" aria-describedby="e-{{ name }}"{% endif %}>
+  {% if hint %}<span class="field__hint">{{ hint }}</span>{% endif %}
+  {% if errors.get(name) %}<span class="field__error" id="e-{{ name }}">{{ errors[name] }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro textarea(name, label, form, errors, hint=None, required=False, maxlength=1000) -%}
+<div class="field">
+  <label class="field__label" for="f-{{ name }}">{{ label }}</label>
+  <textarea class="textarea" id="f-{{ name }}" name="{{ name }}" maxlength="{{ maxlength }}"
+            {% if required %}required{% endif %}
+            {% if errors.get(name) %}aria-invalid="true" aria-describedby="e-{{ name }}"{% endif %}>{{ form.get(name) or '' }}</textarea>
+  {% if hint %}<span class="field__hint">{{ hint }}</span>{% endif %}
+  {% if errors.get(name) %}<span class="field__error" id="e-{{ name }}">{{ errors[name] }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro game_badge(game_type) -%}
+<span class="badge badge--{{ game_type }}">{{ icon('puzzle' if game_type == 'rebus' else 'scale') }}{{ GAME_TYPES[game_type] }}</span>
+{%- endmacro %}

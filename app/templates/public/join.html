@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "partials/_ui.html" import icon, game_badge %}
+{% block title %}{{ 'Ваше имя' if room else 'Вход в игру' }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/home.css') }}">{% endblock %}
+{% block main_class %}container page page--center{% endblock %}
+{% block body_class %}page-scene{% endblock %}
+{% block body_attrs %}{% set lake = photo_path('lake') %}{% if lake %}style="--scene-photo: url('{{ url_for('static', filename=lake) }}')"{% endif %}{% endblock %}
+
+{% block content %}
+<section class="join-card reveal-up" {% if room %}id="nickname-page" data-pin="{{ room.pin }}" data-play-url="{{ url_for('main.play', pin=room.pin) }}"{% endif %}>
+  <ol class="steps" aria-label="Шаги входа">
+    <li class="steps__item {{ 'is-done' if room else 'is-current' }}"><span>1</span> PIN</li>
+    <li class="steps__item {{ 'is-current' if room }}"><span>2</span> Имя</li>
+    <li class="steps__item"><span>3</span> Игра</li>
+  </ol>
+
+  {% if not room %}
+    <span class="join-card__icon">{{ icon('qr', 'icon--lg') }}</span>
+    <h1 class="h2">Вход в игру</h1>
+    <p class="muted">Введите PIN, который ведущий показывает на экране, или отсканируйте QR-код.</p>
+    {% if error %}<p class="flash flash--error" role="alert">{{ error }}</p>{% endif %}
+    <form class="form" method="get" action="{{ url_for('main.join') }}">
+      <label class="visually-hidden" for="pin">PIN игры</label>
+      <input class="input input--pin" id="pin" name="pin" value="{{ pin }}" inputmode="numeric"
+             autocomplete="off" maxlength="7" placeholder="000 000" required autofocus>
+      <button class="btn btn--primary btn--large btn--block" type="submit">Далее</button>
+    </form>
+  {% else %}
+    {{ game_badge(room.game_type) }}
+    <h1 class="h2 join-card__title">{{ room.set_title }}</h1>
+    <p class="muted">PIN <span class="mono">{{ room.pin }}</span>{% if room.status == 'running' %} · игра уже идёт, можно присоединиться{% endif %}</p>
+    <form class="form" id="nickname-form" novalidate>
+      <label class="field__label" for="nickname">Как вас назвать?</label>
+      <input class="input input--big" id="nickname" name="nickname" minlength="2" maxlength="20"
+             autocomplete="nickname" required autofocus placeholder="Например, Аня">
+      <span class="field__hint">2–20 символов: буквы, цифры, пробел, «.», «-», «_»</span>
+      <p class="field__error" id="nickname-error" role="alert" hidden></p>
+      <button class="btn btn--accent btn--large btn--block" type="submit">{{ icon('play') }} Играть!</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}{% if room %}<script type="module" src="{{ url_for('static', filename='js/pages/join.js') }}"></script>{% endif %}{% endblock %}
