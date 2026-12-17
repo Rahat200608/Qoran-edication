@@ -53,3 +53,25 @@ def test_open_admin_mode_without_login(database, tmp_path):
     page = client.get("/admin/")
     assert page.status_code == 200 and "Куран: тест" in page.get_data(as_text=True)
     assert "Чыгуу" in page.get_data(as_text=True)
+
+
+def test_admin_credentials_follow_environment(database, tmp_path):
+    """Сменили ADMIN_USERNAME / ADMIN_PASSWORD и перезапустили сайт — входят с новыми данными."""
+    from app import create_app
+
+    def start(username, password):
+        app = create_app("testing", {"DATABASE": database, "UPLOAD_FOLDER": str(tmp_path / "up"),
+                                     "ADMIN_USERNAME": username, "ADMIN_PASSWORD": password})
+        return app.test_client()
+
+    def login(client, username, password):
+        client.get("/admin/login")
+        with client.session_transaction() as sess:
+            token = sess.get("csrf_token")
+        return client.post("/admin/login", data={"username": username, "password": password, "csrf_token": token})
+
+    client = start("ustaz", "first-password-1")
+    assert login(client, "ustaz", "first-password-1").status_code == 302
+    client = start("mugalim", "second-password-2")
+    assert login(client, "ustaz", "first-password-1").status_code == 401
+    assert login(client, "mugalim", "second-password-2").status_code == 302

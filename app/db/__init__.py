@@ -219,8 +219,32 @@ def init_db(app: Flask) -> None:
                 return
             create_demo_sets(conn, admin_id)
             app.logger.info("Создан администратор «%s» и проверочные наборы", username)
+        elif username and password:
+            _sync_admin_credentials(conn, username, password, app.logger)
     finally:
         conn.close()
+
+
+def _sync_admin_credentials(conn, username: str, password: str, logger) -> None:
+    """Логин и пароль из ADMIN_USERNAME / ADMIN_PASSWORD применяются при каждом запуске к первому
+    администратору: чтобы сменить их, достаточно поменять переменные на сервере и перезапустить сайт."""
+    from werkzeug.security import check_password_hash
+    from ..auth import hash_password
+
+    admin = conn.execute("SELECT id, username, password_hash FROM admins ORDER BY id LIMIT 1").fetchone()
+    if admin is None:
+        return
+    same_name = admin["username"] == username
+    if same_name and check_password_hash(admin["password_hash"], password):
+        return
+    clash = conn.execute("SELECT id FROM admins WHERE username = ? AND id <> ?", (username, admin["id"])).fetchone()
+    if clash is not None:
+        logger.warning("Логин «%s» уже занят другим администратором: данные входа не изменены", username)
+        return
+    with conn:
+        conn.execute("UPDATE admins SET username = ?, password_hash = ? WHERE id = ?",
+                     (username, hash_password(password), admin["id"]))
+    logger.info("Данные входа администратора обновлены из переменных окружения (логин «%s»)", username)
 
 
 def init_app(app: Flask) -> None:
