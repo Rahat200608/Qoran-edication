@@ -43,7 +43,7 @@ def create_app(config_name: str = "development", overrides: dict | None = None) 
 
 
 def _register_healthcheck(app: Flask) -> None:
-    """GET /healthz — Render проверяет, что сайт жив и база отвечает."""
+    """GET /healthz — Railway и Render проверяют, что сайт жив и база отвечает."""
     from .db import get_db
 
     @app.get("/healthz")

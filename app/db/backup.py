@@ -1,4 +1,4 @@
-"""Перенос и резервное копирование данных ECO QUEST.
+"""Перенос и резервное копирование данных Quran Quest.
 
 * transfer_sqlite_to_postgres — перенос локальной SQLite в PostgreSQL (исходный файл не изменяется);
 * build_backup_zip / restore_backup_zip — полная резервная копия (все таблицы + изображения) и восстановление;
@@ -207,7 +207,7 @@ def read_backup_zip(content: bytes) -> tuple[dict[str, Any], dict[str, Any], zip
     archive = zipfile.ZipFile(io.BytesIO(content))
     names = set(archive.namelist())
     if not {"data.json", "manifest.json"} <= names:
-        raise TransferError("Это не резервная копия ECO QUEST (нет data.json или manifest.json)")
+        raise TransferError("Это не резервная копия Quran Quest (нет data.json или manifest.json)")
     payload = json.loads(archive.read("data.json"))
     if payload.get("format") != BACKUP_FORMAT:
         raise TransferError("Неизвестный формат резервной копии")
