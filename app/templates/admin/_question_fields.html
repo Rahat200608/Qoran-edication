@@ -7,6 +7,14 @@
     {{ field('accepted_answers', 'Башка туура варианттар', form, errors, hint='Үтүр менен', attrs={'maxlength': 500}) }}
   </div>
   {{ field('hint', 'Жардам (милдеттүү эмес)', form, errors, hint='Убакыттын экинчи жарымында катышуучуларга көрүнөт', attrs={'maxlength': 200}) }}
+{% elif item.game_type == 'arabic' %}
+  <div class="field">
+    <label class="field__label" for="f-prompt">Арабча текст (харакаттар менен)</label>
+    <textarea class="textarea arabic-text arabic-text--input" id="f-prompt" name="prompt" maxlength="1000" dir="rtl" lang="ar" required
+              {% if errors.get('prompt') %}aria-invalid="true" aria-describedby="e-prompt"{% endif %}>{{ form.get('prompt') or '' }}</textarea>
+    <span class="field__hint">Тамгалар, муундар, сөздөр же аят — бала аны үн чыгарып окуйт, мугалим угуп баалайт.</span>
+    {% if errors.get('prompt') %}<span class="field__error" id="e-prompt">{{ errors.prompt }}</span>{% endif %}
+  </div>
 {% else %}
   {{ textarea('prompt', 'Суроо', form, errors, required=True, maxlength=500) }}
   <fieldset class="field options-editor">
@@ -58,5 +66,5 @@
   <span class="field__error" id="e-image" role="alert" data-error {% if not errors.get('image') %}hidden{% endif %}>{{ errors.get('image', '') }}</span>
 </div>
 
-{{ textarea('explanation', 'Жооптон кийинки түшүндүрмө (милдеттүү эмес)', form, errors) }}
-{{ field('time_limit', 'Жооп берүүгө убакыт, сек', form, errors, type='number', hint='Упайлар оюн башталар алдында жөндөлөт', attrs={'min': 5, 'max': 120, 'placeholder': 30 if item.game_type == 'rebus' else 20}) }}
+{{ textarea('explanation', 'Окугандан кийинки эскертүү (милдеттүү эмес)' if item.game_type == 'arabic' else 'Жооптон кийинки түшүндүрмө (милдеттүү эмес)', form, errors) }}
+{{ field('time_limit', 'Окууга эң көп убакыт, сек' if item.game_type == 'arabic' else 'Жооп берүүгө убакыт, сек', form, errors, type='number', hint='Упайлар оюн башталар алдында жөндөлөт', attrs={'min': 5, 'max': 120, 'placeholder': {'rebus': 30, 'arabic': 60}.get(item.game_type, 20)}) }}

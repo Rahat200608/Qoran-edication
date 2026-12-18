@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Any, Mapping
@@ -16,7 +17,10 @@ from .helpers import AppError, ConflictError, NotFoundError, PermissionDeniedErr
 # ======================================================================
 # Наборы и вопросы
 # ======================================================================
-GAME_TYPE_LABELS: dict[str, str] = {"rebus": "Ребус", "quiz": "Тест"}
+GAME_TYPE_LABELS: dict[str, str] = {"rebus": "Ребус", "quiz": "Тест", "arabic": "Арабча окуу"}
+READING_MODES = {"all": "Баары бирге", "turns": "Кезек менен"}
+ARABIC_MAX = 1000
+_ARABIC_LETTER = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
 
 
 class FormErrors(Exception):
@@ -130,11 +134,11 @@ def validate_question_form(game_type: str, form: Mapping[str, Any]) -> dict[str,
         "option_1": None, "option_2": None, "option_3": None, "option_4": None,
         "correct_option": None,
     }
-    data["time_limit"] = _int_in_range(form, "time_limit", 5, 120,
-                                       30 if game_type == "rebus" else 20, errors, "Убакыт")
+    default_limit = {"rebus": 30, "arabic": 60}.get(game_type, 20)
+    data["time_limit"] = _int_in_range(form, "time_limit", 5, 120, default_limit, errors, "Убакыт")
     data["points"] = _int_in_range(form, "points", 0, 5000, 1000, errors, "Упай")
 
-    max_prompt = 200 if game_type == "rebus" else 500
+    max_prompt = {"rebus": 200, "arabic": ARABIC_MAX}.get(game_type, 500)
     if not 1 <= len(data["prompt"]) <= max_prompt:
         errors["prompt"] = f"Текст: 1ден {max_prompt}гө чейин белги"
     if data["hint"] and len(data["hint"]) > 200:
@@ -151,6 +155,11 @@ def validate_question_form(game_type: str, form: Mapping[str, Any]) -> dict[str,
             errors["accepted_answers"] = "Жооптордун тизмеси өтө узун"
         data["correct_answer"] = answer
         data["accepted_answers"] = "|".join(accepted) or None
+    elif game_type == "arabic":
+        if data["prompt"] and not _ARABIC_LETTER.search(data["prompt"]):
+            errors["prompt"] = "Текстти араб тамгалары менен жазыңыз"
+        data["hint"] = None
+        data["correct_answer"] = ""  # чтение оценивает учитель; пустая строка нужна для CHECK таблицы
     elif game_type == "quiz":
         for i in range(1, 5):
             option = _text(form, f"option_{i}")
@@ -220,7 +229,10 @@ def validate_room_settings(form: Mapping[str, Any]) -> dict[str, Any]:
         "speed_bonus_max": _int_in_range(form, "speed_bonus_max", 0, 5000, 500, errors, "Ылдамдык бонусу"),
         "advance_mode": _text(form, "advance_mode") or "auto",
         "advance_delay": _int_in_range(form, "advance_delay", 2, 10, 3, errors, "Тыныгуу"),
+        "reading_mode": _text(form, "reading_mode") or "all",
     }
+    if data["reading_mode"] not in READING_MODES:
+        errors["reading_mode"] = "Окуу тартибин тандаңыз"
     if data["advance_mode"] not in ADVANCE_MODES:
         errors["advance_mode"] = "Өтүү тартибин тандаңыз"
     if errors:

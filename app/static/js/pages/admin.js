@@ -236,7 +236,7 @@ for (const form of document.querySelectorAll('[data-score-preview]')) {
         + `Убакыттын ортосундагы жооп: ${half}. ${questions} суроолуу оюнда: ${max * questions}гө чейин.`
       : `Туура жооп үчүн: ${max} упай, ылдамдыкка карабай. ${questions} суроолуу оюнда: ${max * questions}гө чейин.`;
     const manual = form.querySelector('[data-advance-mode]:checked')?.value === 'manual';
-    delay.hidden = manual;
+    if (delay) delay.hidden = manual; // у «Арабча окуу» переход всегда ручной — поля паузы нет
   };
   form.addEventListener('input', render);
   form.addEventListener('change', render);

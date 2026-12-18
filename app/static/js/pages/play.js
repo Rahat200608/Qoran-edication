@@ -21,6 +21,7 @@ const state = {
   gameType: null,
   question: null,
   answeredThisQuestion: false,
+  myTurn: true,
   submitting: false,
   submittedAnswer: null,
   lastReveal: null,
@@ -88,6 +89,7 @@ function renderOptions(options) {
 
 function setControlsDisabled(disabled) {
   for (const control of root.querySelectorAll('.quiz-btn')) control.disabled = disabled;
+  $('arabic-done').disabled = disabled || !state.myTurn;
   if (disabled) keyboard.lock({ submitted: state.submitting || state.answeredThisQuestion });
   else keyboard.unlock();
 }
@@ -101,7 +103,17 @@ function showQuestion(payload, { alreadyAnswered = false } = {}) {
   $('answered-value').hidden = true;
   setProgress(payload.index, payload.total);
 
-  renderPrompt($('q-prompt'), q.prompt, state.gameType === 'rebus');
+  const isArabic = state.gameType === 'arabic';
+  renderPrompt($('q-prompt'), q.prompt, state.gameType === 'rebus', isArabic);
+  // «Арабча окуу»: в режиме «по очереди» читает один, остальные слушают
+  const reader = payload.reader;
+  state.myTurn = !reader || reader.id === state.me.id;
+  $('arabic-read').hidden = !isArabic;
+  $('arabic-done').hidden = !state.myTurn;
+  $('arabic-note').hidden = !state.myTurn;
+  $('arabic-turn').hidden = !reader;
+  $('arabic-turn').textContent = !reader ? ''
+    : (state.myTurn ? '📖 Сенин кезегиң! Үн чыгарып оку.' : `👂 Азыр ${reader.nickname} окуйт — угуп тур`);
   showImage($('q-image'), q.image_url);
   $('q-hint').hidden = !q.hint;
   $('q-hint').classList.remove('is-shown');
@@ -109,8 +121,8 @@ function showQuestion(payload, { alreadyAnswered = false } = {}) {
 
   const isRebus = state.gameType === 'rebus';
   $('rebus-input').hidden = !isRebus;
-  $('quiz-options').hidden = isRebus;
-  if (!isRebus) renderOptions(q.options ?? []);
+  $('quiz-options').hidden = isRebus || isArabic;
+  if (!isRebus && !isArabic) renderOptions(q.options ?? []);
   keyboard.active = isRebus;
   if (isRebus) {
     keyboard.reset(q.answer_length);
@@ -136,8 +148,17 @@ function showQuestion(payload, { alreadyAnswered = false } = {}) {
 function describeReveal(reveal) {
   const box = $('reveal');
   box.replaceChildren();
+  box.hidden = !reveal;
   if (!reveal) return;
   const info = reveal.reveal;
+  if (state.gameType === 'arabic') {
+    box.hidden = !info.explanation;
+    if (info.explanation) {
+      box.append(el('p', { className: 'reveal__label', text: 'Мугалимдин эскертүүсү' }),
+        el('p', { className: 'reveal__explanation', text: info.explanation }));
+    }
+    return;
+  }
   if (state.gameType === 'rebus') {
     box.append(el('p', { className: 'reveal__label', text: 'Туура жооп' }),
       el('p', { className: 'reveal__answer', text: (info.correct_answer ?? '').toUpperCase() }));
@@ -163,13 +184,21 @@ function showResult(result) {
   const icon = $('result-icon');
   const title = $('result-title');
   $('result').dataset.kind = result.correct ? 'correct' : (result.answered ? 'wrong' : 'timeout');
-  if (result.correct) {
+  if (result.pending) {
+    icon.textContent = '⏳';
+    title.textContent = 'Мугалим угуп, баалап жатат';
+    $('result-points').textContent = '';
+  } else if (state.gameType === 'arabic' && !result.answered && !state.myTurn) {
+    icon.textContent = '👂';
+    title.textContent = 'Жакшы уктуң! Кийинки кезек сеники болушу мүмкүн';
+    $('result-points').textContent = '';
+  } else if (result.correct) {
     icon.textContent = '🎉';
     title.textContent = 'Туура! Азаматсың!';
     $('result-points').textContent = `+${formatScore(result.points)} упай`;
   } else if (result.answered) {
     icon.textContent = '😕';
-    title.textContent = 'Туура эмес';
+    title.textContent = state.gameType === 'arabic' ? 'Ката бар — дагы машык!' : 'Туура эмес';
     $('result-points').textContent = '+0 упай';
   } else {
     icon.textContent = '⌛';
@@ -243,6 +272,15 @@ const RULES = {
       'Туура жана тез жооп берсең — көбүрөөк упай!',
     ],
   },
+  arabic: {
+    title: '📖 Арабча окуу: кантип ойнойбуз?',
+    items: [
+      'Экранда арабча текст чыгат — аны үн чыгарып, тез жана туура оку.',
+      'Окуп бүткөндө «Окудум» баскычын бас — убактың эсептелет.',
+      'Мугалим угуп баалайт: «Туура», «Ката бар» же «Кайра оку».',
+      'Туура жана тез окусаң — көбүрөөк упай! Кезек менен ойносо, башкалар окуганда угуп тур.',
+    ],
+  },
   quiz: {
     title: '✅ Тест: кантип ойнойбуз?',
     items: [
@@ -274,6 +312,11 @@ function applySnapshot(snapshot) {
       break;
     case 'question':
       showQuestion(snapshot.current, { alreadyAnswered: snapshot.already_answered });
+      if (snapshot.my_reading && snapshot.my_reading.verdict !== 'pending') {
+        showResult({ answered: true, correct: snapshot.my_reading.verdict === 'correct', points: snapshot.my_reading.points });
+        $('result-wait').textContent = 'Башкалардын окуусун күтөбүз…';
+        showScreen(root, 'result');
+      }
       break;
     case 'reveal':
       setProgress(snapshot.index, snapshot.total);
@@ -326,15 +369,39 @@ if (socket) {
     showQuestion(payload);
   });
 
-  socket.on('answer_accepted', () => {
+  socket.on('answer_accepted', ({ response_time_ms: time } = {}) => {
     state.answeredThisQuestion = true;
     state.submitting = false;
     keyboard.active = false;
-    if (state.submittedAnswer) {
+    $('answered-lead').textContent = state.gameType === 'arabic' ? 'Мугалим угуп баалап жатат' : 'Башкаларды күтөбүз';
+    if (state.gameType === 'arabic') {
+      $('answered-value').textContent = `Окуу убактың: ${(time / 1000).toFixed(1).replace('.', ',')} сек. Мугалим угуп баалайт.`;
+      $('answered-value').hidden = !Number.isFinite(time);
+    } else if (state.submittedAnswer) {
       $('answered-value').textContent = `Сенин жообуң: ${state.submittedAnswer}`;
       $('answered-value').hidden = false;
     }
     showScreen(root, 'answered');
+  });
+
+  // «Арабча окуу»: оценка учителя
+  socket.on('reading_judged', (judged) => {
+    if (judged.question_id !== state.question?.id) return;
+    if (judged.verdict === 'retry') {
+      state.answeredThisQuestion = false;
+      state.submitting = false;
+      setControlsDisabled(false);
+      showScreen(root, 'question');
+      toast('Мугалим: кайра окуп көр!', 'info');
+      return;
+    }
+    showResult({ answered: true, correct: judged.verdict === 'correct', points: judged.points,
+      total_score: judged.total_score, rank: judged.rank, total_players: judged.total_players });
+    describeReveal(state.lastReveal?.question_id === judged.question_id ? state.lastReveal : null);
+    if (!state.lastReveal || state.lastReveal.question_id !== judged.question_id) {
+      $('result-wait').textContent = 'Башкалардын окуусун күтөбүз…';
+    }
+    showScreen(root, 'result');
   });
 
   socket.on('answer_count', ({ answered, total }) => {
@@ -430,6 +497,11 @@ if (socket) {
     setControlsDisabled(true);
     socket.emit('submit_answer', { question_id: state.question.id, answer });
   };
+
+  $('arabic-done').addEventListener('click', () => {
+    if ($('arabic-done').disabled) return;
+    submit('done');
+  });
 
   $('quiz-options').addEventListener('click', (event) => {
     const button = event.target.closest('.quiz-btn');

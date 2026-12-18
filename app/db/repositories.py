@@ -249,6 +249,7 @@ ROOM_SELECT = (
     "SELECT r.id, r.set_id, r.host_id, r.pin, r.status, r.current_question_index, "
     "       r.created_at, r.started_at, r.finished_at, "
     "       r.base_points, r.speed_bonus_enabled, r.speed_bonus_max, r.advance_mode, r.advance_delay, "
+    "       r.reading_mode, "
     "       s.title AS set_title, s.game_type, t.title AS topic_title "
     "FROM rooms r JOIN question_sets s ON s.id = r.set_id JOIN topics t ON t.id = s.topic_id "
 )
@@ -304,9 +305,9 @@ def update_room_settings(conn: sqlite3.Connection, room_id: int, data: dict[str,
     with conn:
         return conn.execute(
             "UPDATE rooms SET base_points = ?, speed_bonus_enabled = ?, speed_bonus_max = ?, "
-            " advance_mode = ?, advance_delay = ? WHERE id = ? AND status = 'lobby'",
+            " advance_mode = ?, advance_delay = ?, reading_mode = ? WHERE id = ? AND status = 'lobby'",
             (data["base_points"], data["speed_bonus_enabled"], data["speed_bonus_max"],
-             data["advance_mode"], data["advance_delay"], room_id),
+             data["advance_mode"], data["advance_delay"], data.get("reading_mode", "all"), room_id),
         ).rowcount == 1
 
 
@@ -443,6 +444,47 @@ def record_answer(conn: sqlite3.Connection, player_id: int, question_id: int, *,
             )
     except IntegrityError:
         return False
+    return True
+
+
+# «Арабча окуу»: ответ сначала сохраняется как «текшерилүүдө» (0 очков), затем учитель ставит оценку
+READING_PENDING = "текшерилүүдө"
+READING_CORRECT = "туура"
+READING_WRONG = "ката бар"
+
+
+def judge_reading(conn: sqlite3.Connection, player_id: int, question_id: int, *,
+                  correct: bool, points: int) -> bool:
+    """Оценка учителя за чтение. Только для ещё не оценённого чтения; итог игрока — в той же транзакции."""
+    with conn:
+        row = conn.execute(
+            "UPDATE player_answers SET is_correct = ?, points_awarded = ?, answer_text = ? "
+            "WHERE player_id = ? AND question_id = ? AND answer_text = ? RETURNING id",
+            (int(correct), points, READING_CORRECT if correct else READING_WRONG,
+             player_id, question_id, READING_PENDING),
+        ).fetchone()
+        if row is None:
+            return False
+        conn.execute(
+            "UPDATE players SET total_score = total_score + ?, correct_count = correct_count + ? WHERE id = ?",
+            (points, int(correct), player_id),
+        )
+    return True
+
+
+def retry_reading(conn: sqlite3.Connection, player_id: int, question_id: int) -> bool:
+    """«Кайра оку»: неоценённое чтение удаляется, чтобы ребёнок прочитал ещё раз."""
+    with conn:
+        row = conn.execute(
+            "DELETE FROM player_answers WHERE player_id = ? AND question_id = ? AND answer_text = ? "
+            "RETURNING response_time_ms",
+            (player_id, question_id, READING_PENDING),
+        ).fetchone()
+        if row is None:
+            return False
+        conn.execute(
+            "UPDATE players SET total_time_ms = CASE WHEN total_time_ms > ? THEN total_time_ms - ? ELSE 0 END "
+            "WHERE id = ?", (row[0], row[0], player_id))
     return True
 
 

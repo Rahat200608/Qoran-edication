@@ -71,14 +71,14 @@ def on_player_join(data: dict[str, Any]) -> None:
 
 @socketio.on("start_game")
 @_safe
-def on_start_game(_data: dict[str, Any]) -> None:
-    game_service.start_game(get_db(), request.sid)
+def on_start_game(data: dict[str, Any]) -> None:
+    game_service.start_game(get_db(), request.sid, data.get("reader_id"))
 
 
 @socketio.on("next_question")
 @_safe
-def on_next_question(_data: dict[str, Any]) -> None:
-    game_service.next_question(get_db(), request.sid)
+def on_next_question(data: dict[str, Any]) -> None:
+    game_service.next_question(get_db(), request.sid, data.get("reader_id"))
 
 
 @socketio.on("skip_question")
@@ -103,3 +103,9 @@ def on_kick_player(data: dict[str, Any]) -> None:
 @_safe
 def on_submit_answer(data: dict[str, Any]) -> None:
     game_service.submit_answer(get_db(), request.sid, data)
+
+
+@socketio.on("judge_reading")
+@_safe
+def on_judge_reading(data: dict[str, Any]) -> None:
+    game_service.judge_reading(get_db(), request.sid, data.get("player_id"), data.get("verdict"))

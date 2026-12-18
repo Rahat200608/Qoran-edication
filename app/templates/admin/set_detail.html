@@ -41,9 +41,11 @@
         <span class="question-item__num">{{ q.position }}</span>
         {% if q.image_url %}<img class="question-item__thumb" src="{{ q.image_url }}" alt="" loading="lazy">{% endif %}
         <div class="question-item__body">
-          <p class="question-item__prompt {% if item.game_type == 'rebus' %}question-item__prompt--rebus{% endif %}">{{ q.prompt }}</p>
+          <p class="question-item__prompt {% if item.game_type == 'rebus' %}question-item__prompt--rebus{% elif item.game_type == 'arabic' %}arabic-text question-item__prompt--arabic{% endif %}"{% if item.game_type == 'arabic' %} dir="rtl" lang="ar"{% endif %}>{{ q.prompt }}</p>
           <p class="question-item__answer">
-            {% if item.game_type == 'rebus' %}
+            {% if item.game_type == 'arabic' %}
+              <span class="muted">{{ q.prompt.split()|length }} сөз · мугалим баалайт</span>
+            {% elif item.game_type == 'rebus' %}
               Жооп: <strong>{{ q.correct_answer }}</strong>{% if q.accepted_answers %} <span class="muted">· дагы {{ q.accepted_answers.replace('|', ', ') }}</span>{% endif %}
             {% else %}
               <span class="quiz-preview">{% for i in range(1, 5) %}<span class="quiz-preview__opt {{ 'quiz-preview__opt--correct' if q.correct_option == i else '' }}"><b>{{ 'АБВГ'[i - 1] }}</b> {{ q['option_' ~ i] }}</span>{% endfor %}</span>

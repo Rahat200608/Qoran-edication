@@ -198,6 +198,12 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .badge .icon { width: 1.1em; height: 1.1em; }
 .badge--rebus { background: var(--amber-50); color: #7a5a14; }
 .badge--quiz { background: var(--sprout-50); color: var(--moss-600); }
+.badge--arabic { background: #e8fbf3; color: #0b7a54; }
+
+/* Арабский текст: шрифт с харакатами (Amiri), запасные — системные арабские шрифты iOS/Android/Windows */
+.arabic-text { font-family: "Amiri", "Noto Naskh Arabic", "Geeza Pro", "Traditional Arabic", "Times New Roman", serif;
+  direction: rtl; unicode-bidi: isolate; line-height: 2; letter-spacing: 0; overflow-wrap: anywhere; }
+.arabic-text--input { font-size: 1.6rem; min-height: 8rem; text-align: right; }
 .badge--lobby { background: var(--amber-50); color: #7a5a14; }
 .badge--running { background: var(--sprout-50); color: var(--moss-600); }
 .badge--finished { background: var(--parchment-2); color: var(--ink-soft); }

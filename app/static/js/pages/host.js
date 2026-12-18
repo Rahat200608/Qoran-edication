@@ -7,6 +7,8 @@ import {
 const root = document.getElementById('host-app');
 const roomId = Number(root.dataset.roomId);
 const gameType = root.dataset.gameType;
+const isArabic = gameType === 'arabic';
+const readingTurns = isArabic && root.dataset.readingMode === 'turns';
 const LETTERS = ['А', 'Б', 'В', 'Г'];
 const $ = (id) => document.getElementById(id);
 
@@ -24,6 +26,12 @@ function renderPlayers(players) {
   $('lobby-empty').hidden = players.length > 0;
   $('btn-start').disabled = players.length === 0;
   $('h-total').textContent = players.length;
+  for (const select of root.querySelectorAll('[data-reader-select]')) {
+    const chosen = select.value;
+    select.replaceChildren(el('option', { text: '🎲 Кокустан', attrs: { value: '' } }),
+      ...players.map((p) => el('option', { text: `${p.avatar} ${p.nickname}`, attrs: { value: String(p.id) } })));
+    select.value = players.some((p) => String(p.id) === chosen) ? chosen : '';
+  }
   $('host-players').replaceChildren(...players.map((p) => el('li', {
     className: `player-chip player-chip--host${p.connected ? '' : ' is-offline'}`,
   }, [
@@ -37,13 +45,52 @@ function renderPlayers(players) {
   ])));
 }
 
+// ------------------------------------------------------------------ «Арабча окуу»: оценки учителя
+const VERDICT_TEXT = { pending: 'угуп баалаңыз', correct: '✅ Туура', wrong: '❌ Ката бар' };
+
+function seconds(ms) {
+  return `${(ms / 1000).toFixed(1).replace('.', ',')} сек`;
+}
+
+function renderJudge(items) {
+  if (!isArabic) return;
+  state.readings = items;
+  $('judge-empty').hidden = items.length > 0;
+  $('judge-list').replaceChildren(...items.map((r) => {
+    const buttons = r.verdict === 'pending' ? [
+      el('button', { className: 'btn btn--primary btn--small', text: '✅ Туура', attrs: { type: 'button', 'data-judge': 'correct', 'data-player': r.player_id } }),
+      el('button', { className: 'btn btn--danger btn--small', text: '❌ Ката бар', attrs: { type: 'button', 'data-judge': 'wrong', 'data-player': r.player_id } }),
+      el('button', { className: 'btn btn--ghost btn--small', text: '🔁 Кайра оку', attrs: { type: 'button', 'data-judge': 'retry', 'data-player': r.player_id } }),
+    ] : [el('span', { className: 'judge__points', text: r.verdict === 'correct' ? `+${r.points} упай` : '0 упай' })];
+    return el('li', { className: `judge__item judge__item--${r.verdict}` }, [
+      el('span', { className: 'judge__who', text: `${r.avatar ?? ''} ${r.nickname}` }),
+      el('span', { className: 'judge__time', text: `${seconds(r.response_time_ms)} · ${VERDICT_TEXT[r.verdict]}` }),
+      el('span', { className: 'judge__actions' }, buttons),
+    ]);
+  }));
+}
+
+function readerId(selectId) {
+  const value = $(selectId)?.value;
+  return value ? Number(value) : null;
+}
+
 function showQuestion(payload) {
   state.current = payload;
   const q = payload.question;
   $('h-progress').textContent = `${payload.index + 1}-суроо / ${payload.total}`;
   $('h-answered').textContent = '0';
   $('h-total').textContent = state.players.length;
-  renderPrompt($('q-prompt'), q.prompt, gameType === 'rebus');
+  renderPrompt($('q-prompt'), q.prompt, gameType === 'rebus', isArabic);
+  if (isArabic) {
+    $('judge').hidden = false;
+    if (state.currentId !== q.id) renderJudge([]);
+    state.currentId = q.id;
+    const reader = payload.reader;
+    $('h-reader').hidden = !reader;
+    $('h-reader').textContent = reader ? `📖 Азыр окуйт: ${reader.avatar ?? ''} ${reader.nickname}` : '';
+    $('btn-skip').textContent = 'Окууну бүтүрүү';
+  }
   const image = $('q-image');
   const src = q.image_url;
   image.hidden = !src;
@@ -53,6 +100,7 @@ function showQuestion(payload) {
   $('q-hint').textContent = q.hint ? `Жардам: ${q.hint}` : '';
   $('q-letters').textContent = q.answer_length ? `${q.answer_length} тамгадан турган сөз` : '';
   $('quiz-legend').hidden = gameType !== 'quiz';
+  $('q-letters').hidden = isArabic;
   $('quiz-legend').replaceChildren(...(q.options ?? []).map((text, index) => el('li', {
     className: `quiz-legend__item quiz-btn--${index + 1}`,
   }, [el('span', { className: 'quiz-btn__letter', text: LETTERS[index] }), el('span', { text })])));
@@ -78,7 +126,7 @@ function showReveal(reveal) {
   const info = reveal.reveal;
   const stats = reveal.stats;
   $('r-progress').textContent = `${reveal.index + 1}-суроо / ${reveal.total}`;
-  renderPrompt($('r-prompt'), reveal.prompt, gameType === 'rebus');
+  renderPrompt($('r-prompt'), reveal.prompt, gameType === 'rebus', isArabic);
 
   const answer = $('r-answer');
   answer.replaceChildren();
@@ -98,7 +146,10 @@ function showReveal(reveal) {
   const total = Math.max(stats.answered + stats.no_answer, 1);
   const bars = $('r-stats');
   bars.replaceChildren();
-  if (gameType === 'rebus') {
+  if (isArabic) {
+    bars.append(bar('Туура', stats.correct, total, 'correct'), bar('Ката бар', stats.wrong, total, 'wrong'));
+    if (stats.pending) bars.append(bar('Бааланбады', stats.pending, total, 'none'));
+  } else if (gameType === 'rebus') {
     bars.append(bar('Туура', stats.correct, total, 'correct'), bar('Туура эмес', stats.wrong, total, 'wrong'));
   } else {
     bars.append(...(stats.options ?? []).map((value, index) => bar(
@@ -151,6 +202,7 @@ function showRecovered(snapshot) {
 
 function showFinal(board) {
   countdown.stop();
+  if (isArabic) $('judge').hidden = true;
   root.querySelector('.host-close').hidden = true;
   renderPodium($('final-podium'), board);
   showScreen(root, 'final');
@@ -177,6 +229,7 @@ try {
 if (socket) {
   socket.on('host_state', (snapshot) => {
     renderPlayers(snapshot.players);
+    if (snapshot.readings) renderJudge(snapshot.readings);
     if (snapshot.leaderboard) state.ranks = renderLeaderboard($('leaderboard'), snapshot.leaderboard.top);
     switch (snapshot.phase) {
       case 'lobby':
@@ -206,6 +259,7 @@ if (socket) {
     $('h-total').textContent = total;
   });
   socket.on('question_ended', showReveal);
+  socket.on('readings', ({ items }) => renderJudge(items));
   socket.on('leaderboard', ({ top }) => {
     state.ranks = renderLeaderboard($('leaderboard'), top, null, state.ranks);
   });
@@ -220,6 +274,7 @@ if (socket) {
     $('btn-skip').disabled = false;
     $('btn-next').disabled = false;
     $('btn-finish').disabled = false;
+    if (isArabic && state.readings) renderJudge(state.readings);
   });
 
   // ---------------------------------------------------------------- кнопки
@@ -231,9 +286,24 @@ if (socket) {
       setTimeout(() => { button.disabled = false; }, 1500);
     });
   };
-  action($('btn-start'), 'start_game');
   action($('btn-skip'), 'skip_question');
-  action($('btn-next'), 'next_question');
+  // «Кезек менен»: учитель выбирает, кто читает (пусто — сайт выбирает случайно)
+  const withReader = (button, event, selectId) => {
+    button.addEventListener('click', () => {
+      button.disabled = true;
+      socket.emit(event, readingTurns ? { reader_id: readerId(selectId) } : {});
+      setTimeout(() => { button.disabled = false; }, 1500);
+    });
+  };
+  withReader($('btn-start'), 'start_game', 'reader-lobby');
+  withReader($('btn-next'), 'next_question', 'reader-next');
+
+  $('judge')?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-judge]');
+    if (!button) return;
+    for (const b of button.parentElement.querySelectorAll('button')) b.disabled = true;
+    socket.emit('judge_reading', { player_id: Number(button.dataset.player), verdict: button.dataset.judge });
+  });
   $('btn-finish').addEventListener('click', () => {
     const last = $('btn-next').hidden;
     if (!last && !window.confirm('Суроолор калды. Оюнду бүтүрүп, жыйынтыкты көрсөтөбүзбү?')) return;

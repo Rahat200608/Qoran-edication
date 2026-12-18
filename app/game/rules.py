@@ -7,7 +7,7 @@ from typing import Any
 
 
 # ======================================================================
-# Типы игр: «Ребус» и «Тест»
+# Типы игр: «Ребус», «Тест» и «Арабча окуу»
 # ======================================================================
 _NON_WORD = re.compile(r"[^\w]+", re.UNICODE)
 
@@ -25,6 +25,7 @@ def normalize_answer(text: str) -> str:
 class GameType:
     key = ""
     title = ""
+    judged_by_host = False  # True — правильность ответа определяет учитель (а не сервер)
 
     def public_question(self, q: dict[str, Any]) -> dict[str, Any]:
         """Вопрос для игроков — БЕЗ правильного ответа."""
@@ -137,7 +138,42 @@ class QuizGame(GameType):
         return data
 
 
-GAME_TYPES: dict[str, GameType] = {g.key: g for g in (RebusGame(), QuizGame())}
+class ArabicReadingGame(GameType):
+    """«Арабча окуу»: ребёнок читает вслух арабский текст (prompt) и нажимает «Окудум».
+    Сервер засекает время, учитель слушает и ставит оценку: «Туура», «Ката бар» или «Кайра оку».
+    Очки — только за верное чтение: основные баллы плюс бонус за скорость (как в других играх)."""
+
+    key = "arabic"
+    title = "Арабча окуу"
+    judged_by_host = True
+    VERDICTS = ("correct", "wrong", "retry")
+
+    def public_question(self, q):
+        data = super().public_question(q)
+        data["words"] = len((q.get("prompt") or "").split())
+        return data
+
+    def parse_answer(self, payload):
+        if payload.get("answer") != "done":
+            raise AnswerFormatError("Окуп бүткөндө «Окудум» баскычын бас")
+        from ..db.repositories import READING_PENDING
+        return {"answer_text": READING_PENDING, "answer_option": None}
+
+    def is_correct(self, q, answer):
+        return False  # до оценки учителя
+
+    def reveal(self, q):
+        return {"explanation": q.get("explanation")}
+
+    def stats(self, q, answers, total_players):
+        from ..db.repositories import READING_PENDING
+        data = super().stats(q, answers, total_players)
+        data["pending"] = sum(1 for a in answers if a.get("answer_text") == READING_PENDING)
+        data["wrong"] -= data["pending"]
+        return data
+
+
+GAME_TYPES: dict[str, GameType] = {g.key: g for g in (RebusGame(), QuizGame(), ArabicReadingGame())}
 
 
 def get_game_type(key: str) -> GameType:

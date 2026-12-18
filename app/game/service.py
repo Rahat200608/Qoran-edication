@@ -281,6 +281,8 @@ def host_join(conn: sqlite3.Connection, sid: str, admin_id: int | None, room_id:
         _emit("question_resumed", room.question_payload(), room.channel)
     state = room.snapshot()
     state["leaderboard"] = _leaderboard_payload(conn, room)
+    if room.game_type.judged_by_host:
+        state["readings"] = _readings_payload(conn, room)
     _emit("host_state", state, sid)
 
 
@@ -301,6 +303,9 @@ def player_join(conn: sqlite3.Connection, sid: str, pin: Any, token: Any) -> Non
     join_room(room.channel, sid=sid)
     join_room(personal_channel(room.pin, player["id"]), sid=sid)
     snapshot = room.snapshot(player["id"])
+    if room.game_type.judged_by_host and snapshot.get("already_answered"):
+        mine = [r for r in _readings_payload(conn, room) if r["player_id"] == player["id"]]
+        snapshot["my_reading"] = mine[0] if mine else None
     fresh = repo.get_player(conn, player["id"])
     _emit("joined", {
         "player": {"id": fresh["id"], "nickname": fresh["nickname"], "avatar": fresh["avatar"],
@@ -336,14 +341,14 @@ def handle_disconnect(conn: sqlite3.Connection, sid: str) -> None:
 
 
 def _everyone_answered(room: Room) -> bool:
-    if room.phase != QUESTION or room.paused:
-        return False
+    if room.phase != QUESTION or room.paused or room.game_type.judged_by_host:
+        return False  # чтение закрывается, когда учитель оценил всех (judge_reading)
     connected = room.connected_player_ids()
     return bool(connected) and connected <= room.answered
 
 
 # ====================================================================== управление игрой (ведущий)
-def start_game(conn: sqlite3.Connection, sid: str) -> None:
+def start_game(conn: sqlite3.Connection, sid: str, reader_id: Any = None) -> None:
     _binding, room = _require(sid, "host")
     with room.lock:
         if room.phase != LOBBY:
@@ -357,10 +362,10 @@ def start_game(conn: sqlite3.Connection, sid: str) -> None:
         seq = room.seq
     repo.set_room_status(conn, room.room_id, "running")
     _emit("game_started", {"total": room.total_questions}, room.channel)
-    _begin_next_question(conn, room, expected_phase=LOBBY, expected_seq=seq)
+    _begin_next_question(conn, room, expected_phase=LOBBY, expected_seq=seq, reader_id=reader_id)
 
 
-def next_question(conn: sqlite3.Connection, sid: str) -> None:
+def next_question(conn: sqlite3.Connection, sid: str, reader_id: Any = None) -> None:
     _binding, room = _require(sid, "host")
     with room.lock:
         if room.phase != REVEAL:
@@ -368,7 +373,7 @@ def next_question(conn: sqlite3.Connection, sid: str) -> None:
         if room.is_last_question:
             raise GameError("Бул акыркы суроо болчу — жыйынтыкты көрсөтүңүз", code="NO_MORE_QUESTIONS")
         seq = room.seq
-    if not _begin_next_question(conn, room, expected_phase=REVEAL, expected_seq=seq):
+    if not _begin_next_question(conn, room, expected_phase=REVEAL, expected_seq=seq, reader_id=reader_id):
         raise GameError("Кийинки суроо ачылып калган", code="BAD_PHASE")
 
 
@@ -382,8 +387,18 @@ def skip_question(conn: sqlite3.Connection, sid: str) -> None:
     end_question(conn, room, seq)
 
 
+def _choose_reader(room: Room, reader_id: Any) -> int | None:
+    """Режим «по очереди»: читает выбранный учителем; иначе — случайный из тех, кто ещё не читал."""
+    if isinstance(reader_id, int) and not isinstance(reader_id, bool) and reader_id in room.players:
+        return reader_id
+    connected = room.connected_player_ids() or set(room.players)
+    waiting = connected - room.readers_done
+    pool = sorted(waiting or connected)
+    return secrets.choice(pool) if pool else None
+
+
 def _begin_next_question(conn: sqlite3.Connection, room: Room, *, expected_phase: str,
-                         expected_seq: int) -> bool:
+                         expected_seq: int, reader_id: Any = None) -> bool:
     """Открывает следующий вопрос ровно один раз.
 
     Проверка состояния и переход выполняются под одной блокировкой: если комната уже ушла
@@ -394,6 +409,11 @@ def _begin_next_question(conn: sqlite3.Connection, room: Room, *, expected_phase
             return False
         question = room.questions[room.index + 1]
         duration = _scaled(question["time_limit"])
+        room.reader_id = None
+        if room.game_type.judged_by_host and room.reading_mode == "turns":
+            room.reader_id = _choose_reader(room, reader_id)
+            if room.reader_id is not None:
+                room.readers_done.add(room.reader_id)
         room.begin_question(duration)
         seq, index = room.seq, room.index
         payload = room.question_payload()
@@ -470,6 +490,8 @@ def end_question(conn: sqlite3.Connection, room: Room, seq: int) -> bool:
         # что дальше: после последнего вопроса итоги показываются автоматически в любом режиме
         next_action = "finish" if room.is_last_question else (
             "question" if room.advance_mode == "auto" else None)
+        if game_type.judged_by_host:
+            next_action = None  # учитель может дооценить чтение и сам переходит дальше
         reveal["advance"] = {"mode": room.advance_mode, "delay": room.advance_delay,
                              "next": "finish" if room.is_last_question else "question",
                              "automatic": next_action is not None}
@@ -489,6 +511,8 @@ def end_question(conn: sqlite3.Connection, room: Room, seq: int) -> bool:
         _emit("your_result", {
             "question_id": question["id"],
             "answered": answer is not None,
+            "pending": bool(game_type.judged_by_host and answer
+                            and answer["answer_text"] == repo.READING_PENDING),
             "correct": bool(answer and answer["is_correct"]),
             "points": answer["points_awarded"] if answer else 0,
             "total_score": standing["total_score"],
@@ -590,6 +614,8 @@ def submit_answer(conn: sqlite3.Connection, sid: str, data: dict[str, Any]) -> N
             raise PermissionDeniedError("Сен бул оюнга катышпайсың", code="NOT_PLAYER")
         if player_id in room.answered:
             raise GameError("Сен бул суроого жооп бердиң", code="ALREADY_ANSWERED")
+        if room.game_type.judged_by_host and room.reading_mode == "turns" and player_id != room.reader_id:
+            raise GameError("Азыр башка катышуучу окуп жатат", code="NOT_YOUR_TURN")
         if time.monotonic() > room.deadline_mono + grace:
             raise GameError("Убакыт бүттү", code="TIME_UP")
         try:
@@ -625,10 +651,83 @@ def submit_answer(conn: sqlite3.Connection, sid: str, data: dict[str, Any]) -> N
     with room.lock:
         everyone = room.seq == seq and room.phase == QUESTION and _everyone_answered(room)
     # правильность не раскрываем до конца вопроса
-    _emit("answer_accepted", {"question_id": question_id}, sid)
+    _emit("answer_accepted", {"question_id": question_id, "response_time_ms": elapsed_ms}, sid)
     _throttled_emit(room, "answer_count", lambda: _answer_count_event(room))
+    if room.game_type.judged_by_host:
+        _emit("readings", {"question_id": question_id, "items": _readings_payload(conn, room)},
+              room.host_channel)
     if everyone:
         end_question(conn, room, seq)
+
+
+# ====================================================================== «Арабча окуу»: оценка учителя
+def _readings_payload(conn: sqlite3.Connection, room: Room) -> list[dict[str, Any]]:
+    """Список прочитавших текущий текст: имя, время чтения, оценка (для экрана учителя)."""
+    with room.lock:
+        question = room.current_question
+        players = {pid: p.public() for pid, p in room.players.items()}
+    if question is None:
+        return []
+    verdicts = {repo.READING_PENDING: "pending", repo.READING_CORRECT: "correct", repo.READING_WRONG: "wrong"}
+    items = []
+    for a in repo.answers_for_question(conn, room.room_id, question["id"]):
+        player = players.get(a["player_id"])
+        if player is None:
+            continue
+        items.append({"player_id": a["player_id"], "nickname": player["nickname"], "avatar": player["avatar"],
+                      "response_time_ms": a["response_time_ms"], "points": a["points_awarded"],
+                      "verdict": verdicts.get(a["answer_text"], "pending")})
+    return sorted(items, key=lambda r: r["response_time_ms"])
+
+
+def judge_reading(conn: sqlite3.Connection, sid: str, player_id: Any, verdict: Any) -> None:
+    """Учитель оценивает чтение: «Туура» (очки + бонус за скорость), «Ката бар» (0) или «Кайра оку»."""
+    _binding, room = _require(sid, "host")
+    if not room.game_type.judged_by_host:
+        raise GameError("Бул оюнда окууну баалоо жок", code="BAD_PHASE")
+    if not isinstance(player_id, int) or isinstance(player_id, bool) or verdict not in ("correct", "wrong", "retry"):
+        raise ValidationError("Бааны тандаңыз", code="BAD_VERDICT")
+    with room.lock:
+        question = room.current_question
+        if room.phase not in (QUESTION, REVEAL) or question is None:
+            raise GameError("Азыр баалай турган окуу жок", code="BAD_PHASE")
+        if verdict == "retry" and room.phase != QUESTION:
+            raise GameError("Убакыт бүттү — кайра окууга болбойт", code="TIME_UP")
+        duration_ms, seq, phase = room.duration_ms(), room.seq, room.phase
+    answer = next((a for a in repo.answers_for_question(conn, room.room_id, question["id"])
+                   if a["player_id"] == player_id), None)
+    if answer is None or answer["answer_text"] != repo.READING_PENDING:
+        raise GameError("Бул окуу бааланып калган же али окула элек", code="ALREADY_JUDGED")
+    channel = personal_channel(room.pin, player_id)
+    if verdict == "retry":
+        if not repo.retry_reading(conn, player_id, question["id"]):
+            raise GameError("Бул окуу бааланып калган", code="ALREADY_JUDGED")
+        with room.lock:
+            room.answered.discard(player_id)
+        _emit("reading_judged", {"question_id": question["id"], "verdict": "retry"}, channel)
+    else:
+        correct = verdict == "correct"
+        points = calculate_points(room.base_points, room.bonus_max, room.bonus_enabled,
+                                  answer["response_time_ms"], duration_ms, correct)
+        if not repo.judge_reading(conn, player_id, question["id"], correct=correct, points=points):
+            raise GameError("Бул окуу бааланып калган", code="ALREADY_JUDGED")
+        board = repo.leaderboard(conn, room.room_id)
+        standing = next((row for row in board if row["id"] == player_id), None)
+        _emit("reading_judged", {
+            "question_id": question["id"], "verdict": verdict, "points": points,
+            "response_time_ms": answer["response_time_ms"],
+            "total_score": standing["total_score"] if standing else None,
+            "rank": standing["rank"] if standing else None, "total_players": len(board),
+        }, channel)
+        _emit("leaderboard", {"top": board[:10], "total_players": len(board)}, room.channel)
+    items = _readings_payload(conn, room)
+    _emit("readings", {"question_id": question["id"], "items": items}, room.host_channel)
+    if phase == QUESTION and verdict != "retry":
+        judged = {r["player_id"] for r in items if r["verdict"] != "pending"}
+        with room.lock:
+            expected = room.expected_readers()
+        if expected and expected <= judged:
+            end_question(conn, room, seq)  # все прочитали и оценены — показываем итог текста
 
 
 def _answer_count_event(room: Room) -> tuple[str, dict[str, int], str]:

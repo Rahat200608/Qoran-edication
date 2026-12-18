@@ -153,9 +153,19 @@ export function renderLeaderboard(list, top, myId = null, previousRanks = null) 
  * Текст вопроса. В ребусах цифры выделяются цветом, чтобы «3» не путалась с «З», «0» — с «О».
  * Пользовательский текст выводится только через textContent.
  */
-export function renderPrompt(node, text, isRebus) {
+export function renderPrompt(node, text, isRebus, isArabic = false) {
   node.replaceChildren();
   node.classList.toggle('question__prompt--rebus', Boolean(isRebus));
+  // арабский текст: справа налево, шрифт с харакатами
+  node.classList.toggle('arabic-text', Boolean(isArabic));
+  node.classList.toggle('question__prompt--arabic', Boolean(isArabic));
+  if (isArabic) {
+    node.setAttribute('dir', 'rtl');
+    node.setAttribute('lang', 'ar');
+  } else {
+    node.removeAttribute('dir');
+    node.removeAttribute('lang');
+  }
   if (!isRebus) {
     node.textContent = text;
     return;

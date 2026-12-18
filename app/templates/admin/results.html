@@ -81,8 +81,8 @@
         {% set share = (100 * q.correct / q.answered)|round|int if q.answered else 0 %}
         <tr>
           <td>{{ q.position }}</td>
-          <td class="{{ 'mono' if room.game_type == 'rebus' else '' }}">{{ q.prompt }}</td>
-          <td>{% if room.game_type == 'rebus' %}<strong>{{ q.correct_answer }}</strong>{% else %}<strong>{{ 'АБВГ'[q.correct_option - 1] if q.correct_option else '' }}) {{ q['option_' ~ q.correct_option] if q.correct_option else '' }}</strong>{% endif %}</td>
+          <td class="{{ 'mono' if room.game_type == 'rebus' else ('arabic-text' if room.game_type == 'arabic' else '') }}"{% if room.game_type == 'arabic' %} dir="rtl" lang="ar"{% endif %}>{{ q.prompt }}</td>
+          <td>{% if room.game_type == 'arabic' %}<span class="muted">мугалим баалады</span>{% elif room.game_type == 'rebus' %}<strong>{{ q.correct_answer }}</strong>{% else %}<strong>{{ 'АБВГ'[q.correct_option - 1] if q.correct_option else '' }}) {{ q['option_' ~ q.correct_option] if q.correct_option else '' }}</strong>{% endif %}</td>
           {% if q.position > asked %}
           <td colspan="3" class="muted">берилген жок</td>
           {% else %}

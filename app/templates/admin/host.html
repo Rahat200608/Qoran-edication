@@ -13,7 +13,7 @@
 {% endblock %}
 {% block content %}
 <div id="host-app" class="screen-host" data-room-id="{{ room.id }}" data-pin="{{ room.pin }}"
-     data-game-type="{{ room.game_type }}" data-results-url="{{ url_for('admin.room_results', room_id=room.id) }}">
+     data-game-type="{{ room.game_type }}" data-reading-mode="{{ room.reading_mode or 'all' }}" data-results-url="{{ url_for('admin.room_results', room_id=room.id) }}">
 
   <p class="connection" id="connection" role="status" hidden></p>
 
@@ -32,6 +32,11 @@
           <h2 class="h3">{{ icon('users') }} Катышуучулар: <span id="player-count">{{ players|length }}</span></h2>
           <button class="btn btn--accent btn--large" id="btn-start" type="button" {% if not players %}disabled{% endif %}>{{ icon('play') }} Оюнду баштоо</button>
         </div>
+        {% if room.game_type == 'arabic' and room.reading_mode == 'turns' %}
+        <label class="reader-pick">{{ icon('book') }} Биринчи ким окуйт?
+          <select class="select" id="reader-lobby" data-reader-select><option value="">🎲 Кокустан</option></select>
+        </label>
+        {% endif %}
         <div class="host-lobby__waiting" id="lobby-empty" {% if players %}hidden{% endif %}>
           {% include "partials/_waiting.html" %}
           <p><span class="wait-dots" aria-hidden="true"><i></i><i></i><i></i></span> Катышуучуларды күтөбүз. Оюнда {{ question_count }} суроо.</p>
@@ -63,6 +68,24 @@
             <p class="field__hint">Туура эмес жооп же жооп жок болсо — дайыма 0 упай.</p>
           </fieldset>
 
+          {% if room.game_type == 'arabic' %}
+          <fieldset class="game-settings__group">
+            <legend>Окуу тартиби</legend>
+            <div class="game-settings__modes">
+              <label class="choice">
+                <input type="radio" name="reading_mode" value="all" {% if room.reading_mode != 'turns' %}checked{% endif %}>
+                <span class="choice__box">Баары бирге<small>бардыгы бир эле текстти өз телефонунан окушат</small></span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="reading_mode" value="turns" {% if room.reading_mode == 'turns' %}checked{% endif %}>
+                <span class="choice__box">Кезек менен<small>ар бир текстти бир бала окуйт, калгандары угат</small></span>
+              </label>
+            </div>
+            <p class="field__hint">Мугалим ар бир окууну баалайт, андан кийин өзү кийинки текстке өтөт.</p>
+            <input type="hidden" name="advance_mode" value="manual">
+            <input type="hidden" name="advance_delay" value="{{ room.advance_delay }}">
+          </fieldset>
+          {% else %}
           <fieldset class="game-settings__group">
             <legend>Суроодон суроого өтүү</legend>
             <div class="game-settings__modes">
@@ -80,6 +103,7 @@
               <input class="input" type="number" name="advance_delay" min="2" max="10" value="{{ room.advance_delay }}">
             </label>
           </fieldset>
+          {% endif %}
 
           <button class="btn btn--secondary btn--small" type="submit">{{ icon('check') }} Жөндөөлөрдү сактоо</button>
         </form>
@@ -99,6 +123,7 @@
         <div class="timer__bar"><div class="timer__fill" id="timer-fill"></div></div>
         <span class="timer__value" id="timer-value">0</span>
       </div>
+      <p class="host-reader" id="h-reader" hidden></p>
       <div class="question question--host">
         <img class="question__image" id="q-image" alt="Суроонун сүрөтү" hidden>
         <p class="question__prompt" id="q-prompt"></p>
@@ -131,11 +156,25 @@
       <p class="recovery-note__text" id="recovery-text"></p>
     </div>
     <p class="advance-note" id="advance-note" aria-live="polite" hidden></p>
+    {% if room.game_type == 'arabic' and room.reading_mode == 'turns' %}
+    <label class="reader-pick reader-pick--next">{{ icon('book') }} Кийинки ким окуйт?
+      <select class="select" id="reader-next" data-reader-select><option value="">🎲 Кокустан</option></select>
+    </label>
+    {% endif %}
     <div class="btn-row host-controls">
       <button class="btn btn--primary btn--large" id="btn-next" type="button">Кийинки суроо {{ icon('arrow-right') }}</button>
       <button class="btn btn--secondary btn--large" id="btn-finish" type="button">{{ icon('trophy') }} <span id="btn-finish-label">Жыйынтыкты көрсөтүү</span></button>
     </div>
   </section>
+
+  {% if room.game_type == 'arabic' %}
+  <!-- «Арабча окуу»: учитель слушает и оценивает каждое чтение -->
+  <section class="judge card" id="judge" hidden aria-labelledby="judge-title">
+    <h2 class="h3" id="judge-title">{{ icon('book') }} Окууну баалоо</h2>
+    <p class="muted" id="judge-empty">Азырынча эч ким «Окудум» баскан жок.</p>
+    <ul class="judge__list" id="judge-list"></ul>
+  </section>
+  {% endif %}
 
   <!-- Финал -->
   <section class="screen" data-screen="final" hidden>

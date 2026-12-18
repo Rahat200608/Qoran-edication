@@ -72,13 +72,21 @@
     </div>
 
     <div class="quiz-options" id="quiz-options" role="group" aria-label="Жооптун варианттары" hidden></div>
+
+    <div class="arabic-read" id="arabic-read" hidden>
+      <p class="arabic-read__turn" id="arabic-turn" hidden></p>
+      <button class="btn btn--accent btn--block arabic-read__done" id="arabic-done" type="button">
+        {{ icon('check') }} Окудум
+      </button>
+      <p class="arabic-read__note muted" id="arabic-note">Текстти үн чыгарып, тез жана туура оку. Бүткөндө «Окудум» бас.</p>
+    </div>
   </section>
 
   <section class="screen screen--center" data-screen="answered" hidden>
     <span class="screen__badge">{{ icon('check', 'icon--lg') }}</span>
     <h2>Жооп кабыл алынды</h2>
     <p class="answered-value" id="answered-value" hidden></p>
-    <p class="screen__lead"><span class="wait-dots" aria-hidden="true"><i></i><i></i><i></i></span> Башкаларды күтөбүз</p>
+    <p class="screen__lead"><span class="wait-dots" aria-hidden="true"><i></i><i></i><i></i></span> <span id="answered-lead">Башкаларды күтөбүз</span></p>
     <p class="muted"><span id="answered-total">0</span> катышуучунун <span id="answered-count">0</span> жооп берди</p>
   </section>
 

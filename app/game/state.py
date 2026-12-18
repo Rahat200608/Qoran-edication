@@ -67,6 +67,9 @@ class Room:
     bonus_max: int = 500
     advance_mode: str = "auto"
     advance_delay: int = 3
+    reading_mode: str = "all"         # «Арабча окуу»: all — все читают сразу, turns — по очереди
+    reader_id: int | None = None      # кто читает текущий текст в режиме turns
+    readers_done: set[int] = field(default_factory=set)  # кто уже читал в этой игре (для случайного выбора)
     last_activity: float = field(default_factory=time.monotonic)
     lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
     # ответы, которые сейчас записываются в БД (запись идёт вне блокировки комнаты)
@@ -193,7 +196,22 @@ class Room:
             "server_now": now_ms(),
             "remaining_ms": int(self.remaining() * 1000),
             "paused": self.paused,
+            "reading_mode": self.reading_mode,
+            "reader": self.reader_public(),
         }
+
+    def reader_public(self) -> dict[str, Any] | None:
+        """Кто читает сейчас (режим «по очереди»)."""
+        if self.reading_mode != "turns" or self.reader_id is None:
+            return None
+        player = self.players.get(self.reader_id)
+        return player.public() if player else None
+
+    def expected_readers(self) -> set[int]:
+        """Чьё чтение учитель должен оценить в текущем вопросе."""
+        if self.reading_mode == "turns":
+            return {self.reader_id} if self.reader_id in self.players else set()
+        return self.connected_player_ids()
 
     def snapshot(self, player_id: int | None = None) -> dict[str, Any]:
         """Полное состояние для (пере)подключившегося клиента."""
@@ -207,6 +225,7 @@ class Room:
             "players": self.player_list(),
             "server_now": now_ms(),
             "recovered": self.recovered,
+            "reading_mode": self.reading_mode,
         }
         if self.phase in (QUESTION, REVEAL) and self.current_question is not None:
             data["current"] = self.question_payload()
@@ -225,6 +244,9 @@ class Room:
         self.bonus_max = int(row.get("speed_bonus_max", self.bonus_max))
         self.advance_mode = row.get("advance_mode") or self.advance_mode
         self.advance_delay = int(row.get("advance_delay", self.advance_delay))
+        self.reading_mode = row.get("reading_mode") or self.reading_mode
+        if self.game_type.judged_by_host:
+            self.advance_mode = "manual"  # учитель сначала оценивает чтение, потом сам переходит дальше
 
     @classmethod
     def from_db(cls, room: dict[str, Any], questions: list[dict[str, Any]],
