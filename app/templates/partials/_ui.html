@@ -30,5 +30,5 @@
 {%- endmacro %}
 
 {% macro game_badge(game_type) -%}
-<span class="badge badge--{{ game_type }}">{{ icon(GAME_ICONS[game_type]) }}{{ GAME_TYPES[game_type] }}</span>
+<span class="badge badge--{{ game_type }}">{{ icon('puzzle' if game_type == 'rebus' else 'question') }}{{ GAME_TYPES[game_type] }}</span>
 {%- endmacro %}

@@ -24,7 +24,6 @@ const state = {
   submitting: false,
   submittedAnswer: null,
   lastReveal: null,
-  reading: false,
 };
 
 let submit = () => {}; // назначается после подключения сокета
@@ -39,55 +38,6 @@ const keyboard = new RebusKeyboard({
   onSubmit: (value) => submit(value),
   onEmpty: () => toast('Жоопту клавиатура менен жазыңыз', 'error'),
 });
-
-// «Тез окуу»: отдельный таймер чтения; по его окончании текст скрывается и появляется вопрос
-const readCountdown = new Countdown($('reading-fill'), $('reading-value'), {
-  onEnd: () => finishReading(),
-});
-
-function readKey(questionId) {
-  return `quranquest:read:${pin}:${questionId}`;
-}
-
-function rememberRead(questionId) {
-  try { sessionStorage.setItem(readKey(questionId), '1'); } catch { /* приватный режим — не страшно */ }
-}
-
-function alreadyRead(questionId) {
-  try { return sessionStorage.getItem(readKey(questionId)) === '1'; } catch { return false; }
-}
-
-function setReading(reading) {
-  state.reading = reading;
-  $('reading').hidden = !reading;
-  $('question').hidden = reading;
-  $('quiz-options').hidden = reading || state.gameType === 'rebus';
-  if (!reading) readCountdown.stop();
-}
-
-function finishReading() {
-  if (!state.reading) return;
-  if (state.question) rememberRead(state.question.id);
-  setReading(false);
-  $('quiz-options').querySelector('.quiz-btn')?.focus({ preventScroll: true });
-}
-
-/** Таймер чтения: заканчивается за answer-окно до конца вопроса (payload от сервера). */
-function startReading(payload) {
-  const readMs = payload.read_ms ?? 0;
-  const left = payload.read_remaining_ms ?? 0;
-  if (state.gameType !== 'reading' || !readMs || left <= 0 || alreadyRead(payload.question.id)) {
-    setReading(false);
-    return;
-  }
-  setReading(true);
-  const answerWindowMs = payload.duration * 1000 - readMs;
-  if (payload.paused) {
-    readCountdown.freeze(left);
-  } else {
-    readCountdown.start({ ends_at: payload.ends_at - answerWindowMs, server_now: payload.server_now, duration: readMs / 1000 });
-  }
-}
 
 const countdown = new Countdown($('timer-fill'), $('timer-value'), {
   onTick: (remaining, share) => {
@@ -161,9 +111,6 @@ function showQuestion(payload, { alreadyAnswered = false } = {}) {
   $('rebus-input').hidden = !isRebus;
   $('quiz-options').hidden = isRebus;
   if (!isRebus) renderOptions(q.options ?? []);
-  $('reading-text').textContent = q.passage ?? '';
-  $('reading-words').textContent = q.words ? `${q.words} сөз` : '';
-  startReading(payload);
   keyboard.active = isRebus;
   if (isRebus) {
     keyboard.reset(q.answer_length);
@@ -201,13 +148,6 @@ function describeReveal(reveal) {
       el('p', { className: `reveal__answer reveal__answer--option reveal__answer--${index + 1}`, text: `${LETTERS[index]}) ${text}` }));
   }
   if (info.explanation) box.append(el('p', { className: 'reveal__explanation', text: info.explanation }));
-  if (info.passage) {
-    // после ответа текст можно перечитать и проверить себя
-    box.append(el('details', { className: 'reveal__passage' }, [
-      el('summary', { text: 'Текстти кайра окуу' }),
-      el('p', { text: info.passage }),
-    ]));
-  }
 }
 
 function setWaitText(reveal) {
@@ -301,15 +241,6 @@ const RULES = {
       'Жоопту экрандагы баскычтар же компьютердин клавиатурасы менен жаз (Ң, Ө, Ү — экрандагы баскычтар).',
       '«Жооп берүү» баскычын же Enter бас. Жооп бир гана жолу кабыл алынат.',
       'Туура жана тез жооп берсең — көбүрөөк упай!',
-    ],
-  },
-  reading: {
-    title: '📖 Тез окуу: кантип ойнойбуз?',
-    items: [
-      'Экранда кыска текст чыгат — аны мүмкүн болушунча тез жана көңүл коюп оку.',
-      'Окуп бүтсөң, «Окуп бүттүм» баскычын бас. Убакыт бүткөндө текст өзү жоголот.',
-      'Анан текст боюнча суроо чыгат: төрт варианттын ичинен туурасын танда (А, Б, В, Г).',
-      'Тез окуп, туура жооп берсең — көбүрөөк упай! Жооптон кийин текстти кайра окуй аласың.',
     ],
   },
   quiz: {
@@ -413,7 +344,6 @@ if (socket) {
 
   socket.on('question_ended', (reveal) => {
     countdown.stop();
-    setReading(false);
     keyboard.active = false;
     keyboard.lock({ submitted: state.answeredThisQuestion });
     state.lastReveal = reveal;
@@ -430,15 +360,11 @@ if (socket) {
     $('paused-text').textContent = reason;
     $('paused').hidden = false;
     countdown.stop();
-    readCountdown.stop();
   });
 
   socket.on('question_resumed', (payload) => {
     $('paused').hidden = true;
-    if (payload) {
-      countdown.start(payload);
-      if (state.reading) startReading(payload);
-    }
+    if (payload) countdown.start(payload);
   });
 
   socket.on('game_finished', ({ leaderboard }) => showFinal(leaderboard));
@@ -504,8 +430,6 @@ if (socket) {
     setControlsDisabled(true);
     socket.emit('submit_answer', { question_id: state.question.id, answer });
   };
-
-  $('reading-done').addEventListener('click', () => finishReading());
 
   $('quiz-options').addEventListener('click', (event) => {
     const button = event.target.closest('.quiz-btn');

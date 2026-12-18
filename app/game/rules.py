@@ -7,7 +7,7 @@ from typing import Any
 
 
 # ======================================================================
-# Типы игр: «Ребус», «Тест» и «Тез окуу»
+# Типы игр: «Ребус» и «Тест»
 # ======================================================================
 _NON_WORD = re.compile(r"[^\w]+", re.UNICODE)
 
@@ -36,10 +36,6 @@ class GameType:
             "time_limit": q["time_limit"],
             "points": q["points"],
         }
-
-    def read_seconds(self, q: dict[str, Any]) -> int:
-        """Сколько секунд в начале вопроса отводится на чтение текста (добавляется к времени вопроса)."""
-        return 0
 
     def parse_answer(self, payload: dict[str, Any]) -> dict[str, Any]:
         raise NotImplementedError
@@ -141,32 +137,7 @@ class QuizGame(GameType):
         return data
 
 
-class ReadingGame(QuizGame):
-    """«Тез окуу» (скорочтение): сначала текст показывается не дольше read_seconds, затем он исчезает,
-    и участник отвечает на вопрос по тексту (варианты А–Г). Прочитавший раньше нажимает «Окуп бүттүм»
-    и сразу переходит к вопросу; бонус за скорость считается с начала вопроса, поэтому быстрое
-    чтение и быстрый ответ дают больше очков. Время вопроса = read_seconds + time_limit."""
-
-    key = "reading"
-    title = "Тез окуу"
-    DEFAULT_READ_SECONDS = 20
-
-    def read_seconds(self, q):
-        return int(q.get("read_seconds") or self.DEFAULT_READ_SECONDS)
-
-    def public_question(self, q):
-        data = super().public_question(q)
-        data["passage"] = q.get("passage") or ""
-        data["words"] = len((q.get("passage") or "").split())
-        return data
-
-    def reveal(self, q):
-        data = super().reveal(q)
-        data["passage"] = q.get("passage") or ""
-        return data
-
-
-GAME_TYPES: dict[str, GameType] = {g.key: g for g in (RebusGame(), QuizGame(), ReadingGame())}
+GAME_TYPES: dict[str, GameType] = {g.key: g for g in (RebusGame(), QuizGame())}
 
 
 def get_game_type(key: str) -> GameType:

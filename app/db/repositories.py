@@ -15,12 +15,11 @@ Row = dict[str, Any]
 
 QUESTION_COLUMNS = (
     "id, set_id, position, prompt, image_url, image_public_id, hint, correct_answer, accepted_answers, "
-    "option_1, option_2, option_3, option_4, correct_option, explanation, time_limit, points, passage, read_seconds"
+    "option_1, option_2, option_3, option_4, correct_option, explanation, time_limit, points"
 )
 QUESTION_WRITABLE = (
     "prompt", "image_url", "image_public_id", "hint", "correct_answer", "accepted_answers",
     "option_1", "option_2", "option_3", "option_4", "correct_option", "explanation", "time_limit", "points",
-    "passage", "read_seconds",
 )
 
 

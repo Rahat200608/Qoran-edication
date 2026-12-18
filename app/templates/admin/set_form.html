@@ -27,9 +27,9 @@
         <label class="type-picker__option">
           <input type="radio" name="game_type" value="{{ key }}" {% if form.get('game_type') == key %}checked{% endif %} required>
           <span class="type-picker__card type-picker__card--{{ key }}">
-            <span class="type-picker__icon">{{ icon(GAME_ICONS[key], 'icon--lg') }}</span>
+            <span class="type-picker__icon">{{ icon('puzzle' if key == 'rebus' else 'question', 'icon--lg') }}</span>
             <strong>{{ label }}</strong>
-            <span class="muted">{{ GAME_ABOUT[key] }}</span>
+            <span class="muted">{{ 'Шифрленген сөздү табышат жана жазышат' if key == 'rebus' else 'Төрт варианттын бирин тандашат' }}</span>
           </span>
         </label>
         {% endfor %}

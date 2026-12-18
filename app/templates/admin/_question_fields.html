@@ -8,11 +8,7 @@
   </div>
   {{ field('hint', 'Жардам (милдеттүү эмес)', form, errors, hint='Убакыттын экинчи жарымында катышуучуларга көрүнөт', attrs={'maxlength': 200}) }}
 {% else %}
-  {% if item.game_type == 'reading' %}
-  {{ textarea('passage', 'Окуу үчүн текст', form, errors, required=True, maxlength=2000, hint='Катышуучулар аны белгиленген убакытта окушат, анан текст жоголот') }}
-  {{ field('read_seconds', 'Окууга убакыт, сек', form, errors, type='number', hint='Адатта 1 сөзгө 0,3–0,5 секунд: 40 сөз — 15–20 сек', attrs={'min': 3, 'max': 120, 'placeholder': 20}) }}
-  {% endif %}
-  {{ textarea('prompt', 'Текст боюнча суроо' if item.game_type == 'reading' else 'Суроо', form, errors, required=True, maxlength=500) }}
+  {{ textarea('prompt', 'Суроо', form, errors, required=True, maxlength=500) }}
   <fieldset class="field options-editor">
     <legend class="field__label">Жооптордун варианттары — туурасын белгилеңиз</legend>
     {% for i in range(1, 5) %}
@@ -63,4 +59,4 @@
 </div>
 
 {{ textarea('explanation', 'Жооптон кийинки түшүндүрмө (милдеттүү эмес)', form, errors) }}
-{{ field('time_limit', 'Жооп берүүгө убакыт, сек', form, errors, type='number', hint='Упайлар оюн башталар алдында жөндөлөт', attrs={'min': 5, 'max': 120, 'placeholder': {'rebus': 30, 'reading': 15}.get(item.game_type, 20)}) }}
+{{ field('time_limit', 'Жооп берүүгө убакыт, сек', form, errors, type='number', hint='Упайлар оюн башталар алдында жөндөлөт', attrs={'min': 5, 'max': 120, 'placeholder': 30 if item.game_type == 'rebus' else 20}) }}

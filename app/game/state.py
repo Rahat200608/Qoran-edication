@@ -53,7 +53,6 @@ class Room:
     started_mono: float = 0.0
     deadline_mono: float = 0.0
     ends_at_ms: int = 0
-    read_ms: int = 0                  # «Тез окуу»: первые read_ms вопроса — чтение текста, ответы не принимаются
     paused: bool = False
     paused_remaining: float = 0.0
     answered: set[int] = field(default_factory=set)
@@ -133,10 +132,8 @@ class Room:
         return [p.public() for p in self.players.values()]
 
     # ---------------------------------------------------------------- вопросы
-    def begin_question(self, duration: float, read_seconds: float = 0.0) -> dict[str, Any]:
-        """Переход к следующему вопросу. Возвращает вопрос.
-
-        duration — всё время вопроса, read_seconds — его начальная часть, отведённая на чтение."""
+    def begin_question(self, duration: float) -> dict[str, Any]:
+        """Переход к следующему вопросу. Возвращает вопрос."""
         self.index += 1
         self.seq += 1
         self.phase = QUESTION
@@ -147,7 +144,6 @@ class Room:
         self.started_mono = time.monotonic()
         self.deadline_mono = self.started_mono + duration
         self.ends_at_ms = now_ms() + int(duration * 1000)
-        self.read_ms = int(max(min(read_seconds, duration), 0.0) * 1000)
         self.touch()
         return self.questions[self.index]
 
@@ -183,13 +179,6 @@ class Room:
     def duration_ms(self) -> int:
         return int((self.deadline_mono - self.started_mono) * 1000)
 
-    def read_remaining_ms(self) -> int:
-        """Сколько ещё длится чтение текста (0 — можно отвечать). Пауза учитывается."""
-        if not self.read_ms:
-            return 0
-        answer_window = self.duration_ms() - self.read_ms
-        return max(int(self.remaining() * 1000) - answer_window, 0)
-
     # ---------------------------------------------------------------- снимки состояния
     def question_payload(self) -> dict[str, Any] | None:
         q = self.current_question
@@ -203,8 +192,6 @@ class Room:
             "ends_at": self.ends_at_ms,
             "server_now": now_ms(),
             "remaining_ms": int(self.remaining() * 1000),
-            "read_ms": self.read_ms,
-            "read_remaining_ms": self.read_remaining_ms(),
             "paused": self.paused,
         }
 

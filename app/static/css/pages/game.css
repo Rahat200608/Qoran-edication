@@ -460,28 +460,3 @@
 .lobby-rules { width: 100%; max-width: 520px; margin-top: var(--space-4); padding: var(--space-4) var(--space-5); text-align: left; }
 .lobby-rules__title { margin: 0 0 var(--space-2); }
 .lobby-rules__list { margin: 0; padding-left: 1.3em; display: grid; gap: var(--space-1); color: var(--ink); }
-
-/* ---------- «Тез окуу»: текст на время ---------- */
-.reading { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-5) var(--space-5); border-radius: var(--radius-xl);
-  background: var(--parchment); color: var(--ink); box-shadow: var(--shadow-lg); }
-.reading[hidden] { display: none; }
-.reading__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
-.reading__label { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; font-family: var(--font-display);
-  font-size: 1.3rem; font-weight: 800; color: #0b7a54; }
-.reading__words { margin: 0; font-size: .95rem; }
-.timer--reading { background: #d9f5e8; border-color: #b6e8d1; padding-left: var(--space-3); }
-.timer--reading .timer__bar { background: rgb(11 122 84 / .15); }
-.timer--reading .timer__fill { background: linear-gradient(90deg, #10b981, #34d399); }
-.timer--reading .timer__value { min-width: 44px; height: 44px; font-size: 1.2rem; background: #fff; }
-.reading__text { margin: 0; font-size: clamp(1.1rem, 1.2vw + .9rem, 1.45rem); line-height: 1.6; text-align: left;
-  overflow-wrap: anywhere; white-space: pre-line; -webkit-user-select: none; user-select: none; }
-.reading__done { min-height: 52px; font-size: 1.05rem; }
-.reading__note { margin: 0; font-size: .9rem; text-align: center; }
-.reveal__passage { margin-top: var(--space-3); text-align: left; }
-.reveal__passage summary { cursor: pointer; font-weight: 700; color: #0b7a54; }
-.reveal__passage p { margin: var(--space-2) 0 0; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
-.host-reading { display: grid; justify-items: center; gap: var(--space-2); min-height: 260px; align-content: center; text-align: center;
-  border-radius: var(--radius-xl); background: var(--parchment); color: var(--ink); }
-.host-reading[hidden] { display: none; }
-.host-reading__title { display: inline-flex; align-items: center; gap: var(--space-3); margin: 0; font-family: var(--font-display);
-  font-size: clamp(1.5rem, 2vw + 1rem, 2.4rem); font-weight: 800; color: #0b7a54; }

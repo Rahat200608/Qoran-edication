@@ -41,7 +41,6 @@
         <span class="question-item__num">{{ q.position }}</span>
         {% if q.image_url %}<img class="question-item__thumb" src="{{ q.image_url }}" alt="" loading="lazy">{% endif %}
         <div class="question-item__body">
-          {% if item.game_type == 'reading' and q.passage %}<p class="question-item__passage">{{ icon('book') }} {{ q.passage|truncate(160) }} <span class="muted">· {{ q.passage.split()|length }} сөз, окууга {{ q.read_seconds or 20 }} сек</span></p>{% endif %}
           <p class="question-item__prompt {% if item.game_type == 'rebus' %}question-item__prompt--rebus{% endif %}">{{ q.prompt }}</p>
           <p class="question-item__answer">
             {% if item.game_type == 'rebus' %}
