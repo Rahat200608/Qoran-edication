@@ -84,21 +84,37 @@ def _lan_ip() -> str | None:
 
 
 def join_base_url(public_base_url: str, host_url: str) -> str:
-    """Базовый адрес для ссылок игроков.
+    """Базовый адрес для ссылок игроков (QR-код, ссылка на экране ведущего).
 
-    PUBLIC_BASE_URL из конфигурации важнее всего. Если сайт открыт как localhost,
-    подставляем IP в локальной сети, чтобы QR-код работал с телефонов.
+    Если кабинет открыт по адресу в интернете, ссылка строится из него же: так она всегда ведёт
+    на этот сайт, даже если PUBLIC_BASE_URL заполнен с ошибкой. PUBLIC_BASE_URL нужен, только когда
+    кабинет открыт как localhost; без него подставляется IP в локальной сети, чтобы QR-код работал с телефонов.
     """
-    if public_base_url:
-        return public_base_url.rstrip("/")
     parts = urlsplit(host_url)
     hostname = parts.hostname or "localhost"
-    if hostname in LOCAL_HOSTS:
-        lan = _lan_ip()
-        if lan:
-            port = f":{parts.port}" if parts.port else ""
-            return f"{parts.scheme}://{lan}{port}"
+    if hostname not in LOCAL_HOSTS:
+        return f"{parts.scheme}://{parts.netloc}"
+    configured = _normalized_base_url(public_base_url)
+    if configured:
+        return configured
+    lan = _lan_ip()
+    if lan:
+        port = f":{parts.port}" if parts.port else ""
+        return f"{parts.scheme}://{lan}{port}"
     return f"{parts.scheme}://{parts.netloc}"
+
+
+def _normalized_base_url(value: str) -> str | None:
+    """Адрес из PUBLIC_BASE_URL: без схемы дописывается https://, неполный (без домена) отбрасывается."""
+    value = (value or "").strip()
+    if not value:
+        return None
+    if "://" not in value:
+        value = "https://" + value
+    configured = urlsplit(value)
+    if configured.scheme not in ("http", "https") or not configured.hostname or "." not in configured.hostname:
+        return None
+    return f"{configured.scheme}://{configured.netloc}{configured.path}".rstrip("/")
 
 
 def qr_svg(data: str) -> str:
@@ -393,8 +409,9 @@ def _begin_next_question(conn: sqlite3.Connection, room: Room, *, expected_phase
         if room.phase != expected_phase or room.seq != expected_seq or room.is_last_question:
             return False
         question = room.questions[room.index + 1]
-        duration = _scaled(question["time_limit"])
-        room.begin_question(duration)
+        read = _scaled(room.game_type.read_seconds(question))
+        duration = read + _scaled(question["time_limit"])
+        room.begin_question(duration, read)
         seq, index = room.seq, room.index
         payload = room.question_payload()
     repo.set_room_question_index(conn, room.room_id, index)
@@ -597,6 +614,8 @@ def submit_answer(conn: sqlite3.Connection, sid: str, data: dict[str, Any]) -> N
         except AnswerFormatError as err:
             raise ValidationError(str(err), code="BAD_ANSWER") from err
         correct = room.game_type.is_correct(question, answer)
+        # «Тез окуу»: время считается с начала чтения — кто быстрее прочитал («Окуп бүттүм») и ответил,
+        # тот получает больший бонус за скорость
         duration_ms = room.duration_ms()
         elapsed_ms = min(room.elapsed_ms(), duration_ms)
         points = calculate_points(room.base_points, room.bonus_max, room.bonus_enabled,

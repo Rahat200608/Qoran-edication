@@ -60,5 +60,20 @@ def test_join_base_url():
     assert local.startswith("http://") and local.endswith(":5000")
 
 
+def test_join_url_follows_public_address_of_the_site():
+    """Кабинет открыт в интернете: ссылка ведёт на этот же сайт, даже если PUBLIC_BASE_URL ошибочен."""
+    site = "https://qoran.up.railway.app/"
+    assert room_service.join_base_url("https://railway.com/project/abc", site) == "https://qoran.up.railway.app"
+    assert room_service.join_base_url("https://", site) == "https://qoran.up.railway.app"
+    assert room_service.join_base_url("", site) == "https://qoran.up.railway.app"
+
+
+def test_public_base_url_is_normalized_for_local_admin():
+    local = "http://localhost:5000/"
+    assert room_service.join_base_url("quiz.school.kg", local) == "https://quiz.school.kg"
+    assert room_service.join_base_url(" https://quiz.school.kg/ ", local) == "https://quiz.school.kg"
+    assert not room_service.join_base_url("https://", local).startswith("https://")
+
+
 def test_pin_normalization():
     assert room_service.normalize_pin(" 123 456 ") == "123456"

@@ -16,7 +16,8 @@ from .helpers import AppError, ConflictError, NotFoundError, PermissionDeniedErr
 # ======================================================================
 # Наборы и вопросы
 # ======================================================================
-GAME_TYPE_LABELS: dict[str, str] = {"rebus": "Ребус", "quiz": "Тест"}
+GAME_TYPE_LABELS: dict[str, str] = {"rebus": "Ребус", "quiz": "Тест", "reading": "Тез окуу"}
+PASSAGE_MAX = 2000
 
 
 class FormErrors(Exception):
@@ -129,9 +130,11 @@ def validate_question_form(game_type: str, form: Mapping[str, Any]) -> dict[str,
         "accepted_answers": None,
         "option_1": None, "option_2": None, "option_3": None, "option_4": None,
         "correct_option": None,
+        "passage": None,
+        "read_seconds": None,
     }
-    data["time_limit"] = _int_in_range(form, "time_limit", 5, 120,
-                                       30 if game_type == "rebus" else 20, errors, "Убакыт")
+    default_limit = {"rebus": 30, "reading": 15}.get(game_type, 20)
+    data["time_limit"] = _int_in_range(form, "time_limit", 5, 120, default_limit, errors, "Убакыт")
     data["points"] = _int_in_range(form, "points", 0, 5000, 1000, errors, "Упай")
 
     max_prompt = 200 if game_type == "rebus" else 500
@@ -151,7 +154,13 @@ def validate_question_form(game_type: str, form: Mapping[str, Any]) -> dict[str,
             errors["accepted_answers"] = "Жооптордун тизмеси өтө узун"
         data["correct_answer"] = answer
         data["accepted_answers"] = "|".join(accepted) or None
-    elif game_type == "quiz":
+    elif game_type in ("quiz", "reading"):
+        if game_type == "reading":
+            passage = _text(form, "passage")
+            if not 20 <= len(passage) <= PASSAGE_MAX:
+                errors["passage"] = f"Окуу үчүн текст: 20дан {PASSAGE_MAX}гө чейин белги"
+            data["passage"] = passage
+            data["read_seconds"] = _int_in_range(form, "read_seconds", 3, 120, 20, errors, "Окууга убакыт")
         for i in range(1, 5):
             option = _text(form, f"option_{i}")
             if not 1 <= len(option) <= 200:

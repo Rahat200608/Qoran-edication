@@ -13,11 +13,11 @@ def test_migrations_applied_once(app, conn):
 
 def test_admin_and_demo_sets_seeded(conn, admin_id):
     sets = repo.list_sets(conn, admin_id)
-    assert {s["game_type"] for s in sets} == {"rebus", "quiz"}
+    assert {s["game_type"] for s in sets} == {"rebus", "quiz", "reading"}
     assert [t["title"] for t in repo.list_topics(conn)] == ["Куран", "Фикх", "Акыйда"]
-    # в каждой теме — по ребусу (4 вопроса) и тесту (5 вопросов)
+    # в каждой теме — ребус (4 вопроса), тест (5 вопросов) и «Тез окуу» (в Куране 2 текста, в других — 1)
     assert sorted((s["topic_id"], s["game_type"], s["question_count"]) for s in sets) == [
-        (t, g, n) for t in (1, 2, 3) for g, n in (("quiz", 5), ("rebus", 4))]
+        (t, g, n) for t in (1, 2, 3) for g, n in (("quiz", 5), ("reading", 2 if t == 1 else 1), ("rebus", 4))]
 
 
 def test_password_is_hashed(conn):

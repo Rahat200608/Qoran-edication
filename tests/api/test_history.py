@@ -77,7 +77,7 @@ def test_full_cleanup_requires_confirmation_word(client, conn, data):
     assert counts(conn)["rooms"] == 5
     client.post("/admin/history/full-cleanup", data={"confirm_word": "өчүрүү"})
     after = counts(conn)
-    assert after["rooms"] == 2 and after["admins"] == 1 and after["questions"] == 27
+    assert after["rooms"] == 2 and after["admins"] == 1 and after["questions"] == 31
 
 
 def test_cannot_delete_active_room(client, conn, data):

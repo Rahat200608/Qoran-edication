@@ -99,7 +99,11 @@
         <div class="timer__bar"><div class="timer__fill" id="timer-fill"></div></div>
         <span class="timer__value" id="timer-value">0</span>
       </div>
-      <div class="question question--host">
+      <div class="host-reading card" id="q-reading" hidden>
+        <p class="host-reading__title">{{ icon('book', 'icon--lg') }} Катышуучулар текстти окуп жатышат</p>
+        <p class="muted" id="q-reading-info"></p>
+      </div>
+      <div class="question question--host" id="q-box">
         <img class="question__image" id="q-image" alt="Суроонун сүрөтү" hidden>
         <p class="question__prompt" id="q-prompt"></p>
         <p class="question__hint" id="q-hint" hidden></p>
@@ -119,6 +123,7 @@
         <p class="muted" id="r-progress"></p>
         <p class="host-reveal__prompt" id="r-prompt"></p>
         <div id="r-answer"></div>
+        <details class="reveal__passage" id="r-passage" hidden><summary>Окуу үчүн текст</summary><p id="r-passage-text"></p></details>
         <div class="stats-bars" id="r-stats"></div>
       </div>
       <div class="host-reveal__board card">

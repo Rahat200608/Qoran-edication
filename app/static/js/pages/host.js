@@ -37,6 +37,24 @@ function renderPlayers(players) {
   ])));
 }
 
+// «Тез окуу»: пока участники читают, на экране ведущего нет ни текста, ни вопроса
+let readingTimer = null;
+
+function setHostReading(reading) {
+  $('q-reading').hidden = !reading;
+  $('q-box').hidden = reading;
+  $('quiz-legend').hidden = reading || gameType === 'rebus';
+}
+
+function scheduleReading(payload) {
+  clearTimeout(readingTimer);
+  const left = gameType === 'reading' ? (payload.read_remaining_ms ?? 0) : 0;
+  const words = payload.question.words;
+  $('q-reading-info').textContent = `${words ? `${words} сөз · ` : ''}окууга ${Math.round((payload.read_ms ?? 0) / 1000)} сек. Окуп бүткөндөр суроого өтө алышат.`;
+  setHostReading(left > 0);
+  if (left > 0 && !payload.paused) readingTimer = setTimeout(() => setHostReading(false), left);
+}
+
 function showQuestion(payload) {
   state.current = payload;
   const q = payload.question;
@@ -52,7 +70,7 @@ function showQuestion(payload) {
   $('q-hint').hidden = true;
   $('q-hint').textContent = q.hint ? `Жардам: ${q.hint}` : '';
   $('q-letters').textContent = q.answer_length ? `${q.answer_length} тамгадан турган сөз` : '';
-  $('quiz-legend').hidden = gameType !== 'quiz';
+  $('quiz-legend').hidden = gameType === 'rebus';
   $('quiz-legend').replaceChildren(...(q.options ?? []).map((text, index) => el('li', {
     className: `quiz-legend__item quiz-btn--${index + 1}`,
   }, [el('span', { className: 'quiz-btn__letter', text: LETTERS[index] }), el('span', { text })])));
@@ -60,6 +78,7 @@ function showQuestion(payload) {
   showScreen(root, 'question');
   if (payload.paused) countdown.freeze(payload.remaining_ms);
   else countdown.start(payload);
+  scheduleReading(payload);
 }
 
 function bar(label, value, total, kind) {
@@ -75,6 +94,10 @@ function bar(label, value, total, kind) {
 
 function showReveal(reveal) {
   countdown.stop();
+  clearTimeout(readingTimer);
+  setHostReading(false);
+  $('r-passage').hidden = !reveal.reveal?.passage;
+  $('r-passage-text').textContent = reveal.reveal?.passage ?? '';
   const info = reveal.reveal;
   const stats = reveal.stats;
   $('r-progress').textContent = `${reveal.index + 1}-суроо / ${reveal.total}`;
@@ -200,7 +223,11 @@ if (socket) {
 
   socket.on('player_list', ({ players }) => renderPlayers(players));
   socket.on('question_started', showQuestion);
-  socket.on('question_resumed', (payload) => payload && countdown.start(payload));
+  socket.on('question_resumed', (payload) => {
+    if (!payload) return;
+    countdown.start(payload);
+    scheduleReading(payload);
+  });
   socket.on('answer_count', ({ answered, total }) => {
     $('h-answered').textContent = answered;
     $('h-total').textContent = total;

@@ -198,6 +198,7 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .badge .icon { width: 1.1em; height: 1.1em; }
 .badge--rebus { background: var(--amber-50); color: #7a5a14; }
 .badge--quiz { background: var(--sprout-50); color: var(--moss-600); }
+.badge--reading { background: #e8fbf3; color: #0b7a54; }
 .badge--lobby { background: var(--amber-50); color: #7a5a14; }
 .badge--running { background: var(--sprout-50); color: var(--moss-600); }
 .badge--finished { background: var(--parchment-2); color: var(--ink-soft); }

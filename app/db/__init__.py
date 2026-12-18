@@ -182,11 +182,19 @@ def migrate(conn, migrations_dir: str) -> list[str]:
                 conn.executescript(script)
                 conn.execute("INSERT INTO schema_migrations (version) VALUES (?)", (path.name,))
         else:
+            # Внешние ключи отключаются на время миграции: иначе пересоздание таблицы (SQLite не умеет
+            # менять CHECK) каскадно удалило бы зависимые строки. После — проверяем целостность.
+            conn.execute("PRAGMA foreign_keys = OFF")
             try:
                 conn.executescript("BEGIN;\n" + script + "\nCOMMIT;")
             except sqlite3.Error:
                 conn.rollback()
                 raise
+            finally:
+                conn.execute("PRAGMA foreign_keys = ON")
+            broken = conn.execute("PRAGMA foreign_key_check").fetchall()
+            if broken:
+                raise RuntimeError(f"Миграция {path.name} нарушила внешние ключи: {broken[:5]}")
             conn.execute("INSERT INTO schema_migrations (version) VALUES (?)", (path.name,))
             conn.commit()
         done.append(path.name)
@@ -536,6 +544,34 @@ DEMO_QUIZZES: dict[str, list[tuple[str, list[str], int, str]]] = {
 }
 
 
+# Тема → «Тез окуу»: (текст, секунд на чтение, вопрос по тексту, варианты А–Г, номер верного, пояснение).
+# Тексты собраны из тех же фактов, что и проверочные тесты выше, — тоже временные.
+DEMO_READINGS: dict[str, list[tuple[str, int, str, list[str], int, str]]] = {
+    "Куран": [
+        ("Куран — мусулмандардын ыйык китеби. Анда 114 сүрө бар. Куран «Фатиха» сүрөсү менен ачылат. "
+         "Эң узун сүрө — «Бакара», ал эми эң кыска сүрө — «Кавсар», ал үч аяттан турат.", 15,
+         "Текст боюнча: эң кыска сүрө канча аяттан турат?", ["Бир", "Үч", "Беш", "Жети"], 2,
+         "Текстте: «Кавсар» сүрөсү үч аяттан турат."),
+        ("Куран Рамазан айында түшө баштаган. Аны Пайгамбарга Жебирейил периште алып келген. "
+         "Мусулмандар Куранды окуп, анын маанисин үйрөнүүгө аракет кылышат.", 12,
+         "Текст боюнча: Куран кайсы айда түшө баштаган?", ["Шаввал", "Ражаб", "Рамазан", "Мухаррам"], 3,
+         "Текстте: Куран Рамазан айында түшө баштаган."),
+    ],
+    "Фикх": [
+        ("Исламдын беш түркүгү бар. Күнүнө беш убак намаз парз. Намаз окуудан мурун даарат алынат. "
+         "Багымдат намазынын парзы — эки рекет. Парз орозо Рамазан айында кармалат.", 15,
+         "Текст боюнча: багымдат намазынын парзы канча рекет?", ["Бир", "Эки", "Үч", "Төрт"], 2,
+         "Текстте: багымдаттын парзы — эки рекет."),
+    ],
+    "Акыйда": [
+        ("Ыймандын алты шарты бар. Тавхид — Аллахтын бирдигине ишенүү. "
+         "Акыркы пайгамбар — Мухаммад ﷺ. Мусулмандардын ыйык китеби — Куран.", 12,
+         "Текст боюнча: ыймандын шарттары канча?", ["Төрт", "Беш", "Алты", "Жети"], 3,
+         "Текстте: ыймандын алты шарты бар."),
+    ],
+}
+
+
 # Временные темы: администратор может переименовать, удалить или добавить свои
 DEMO_TOPICS = [
     ("Куран", "Ыйык Куран, сүрөлөр жана аяттар"),
@@ -545,7 +581,7 @@ DEMO_TOPICS = [
 
 
 def create_demo_sets(conn, owner_id: int) -> None:
-    """Создаёт временные темы (если их нет) и в каждой — проверочный ребус и тест."""
+    """Создаёт временные темы (если их нет) и в каждой — проверочный ребус, тест и «Тез окуу»."""
     if not repositories.list_topics(conn):
         for title, description in DEMO_TOPICS:
             repositories.create_topic(conn, title, description)
@@ -566,5 +602,14 @@ def create_demo_sets(conn, owner_id: int) -> None:
             for prompt, options, correct, explanation in quizzes:
                 data = {"prompt": prompt, "correct_option": correct, "explanation": explanation,
                         "time_limit": 20, "points": 1000}
+                data.update({f"option_{i}": text for i, text in enumerate(options, start=1)})
+                repositories.create_question(conn, set_id, data)
+        readings = DEMO_READINGS.get(topic["title"])
+        if readings:
+            set_id = repositories.create_set(conn, owner_id, f"{topic['title']}: тез окуу", DEMO_NOTE,
+                                             "reading", topic["id"])
+            for passage, read_seconds, prompt, options, correct, explanation in readings:
+                data = {"passage": passage, "read_seconds": read_seconds, "prompt": prompt,
+                        "correct_option": correct, "explanation": explanation, "time_limit": 15, "points": 1000}
                 data.update({f"option_{i}": text for i, text in enumerate(options, start=1)})
                 repositories.create_question(conn, set_id, data)
